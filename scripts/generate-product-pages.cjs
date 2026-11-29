@@ -1,8 +1,13 @@
 
+// scripts/generate-product-pages.cjs
+
 const fs = require("fs");
 const path = require("path");
-const admin = require("firebase-admin");
 
+const { initializeApp, cert } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
+
+// Firebase Service Account
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
 
 if (!rawServiceAccount) {
@@ -11,15 +16,17 @@ if (!rawServiceAccount) {
 
 const serviceAccount = JSON.parse(rawServiceAccount);
 
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+// নতুন Firebase Admin SDK initialization
+initializeApp({
+  credential: cert(serviceAccount)
 });
 
-const db = admin.firestore();
+const db = getFirestore();
 
 const SITE_URL = "https://msrs.web.app";
 const OUTPUT_DIR = path.join(process.cwd(), "public", "product");
 
+// HTML escape
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;",
@@ -30,6 +37,7 @@ function escapeHtml(value) {
   }[ch]));
 }
 
+// Price format
 function money(value) {
   return "৳" + Number(value || 0).toLocaleString("en-US");
 }
@@ -42,21 +50,29 @@ async function main() {
   let count = 0;
 
   for (const doc of snapshot.docs) {
-    const product = { id: doc.id, ...doc.data() };
+    const product = {
+      id: doc.id,
+      ...doc.data()
+    };
 
     if (product.active === false) continue;
 
     const title = String(product.name || "MSRS পণ্য");
     const price = money(product.price);
+
     const description = String(
-      product.description || product.category || "MSRS অনলাইন শপ"
+      product.description ||
+      product.category ||
+      "MSRS অনলাইন শপ"
     );
 
     const image = String(product.image || "");
 
     const url =
-      SITE_URL + "/product/" +
-      encodeURIComponent(product.id) + "/";
+      SITE_URL +
+      "/product/" +
+      encodeURIComponent(product.id) +
+      "/";
 
     const safeTitle = escapeHtml(title + " | MSRS");
     const safeDescription = escapeHtml(
@@ -72,9 +88,14 @@ async function main() {
 
     fs.mkdirSync(folder, { recursive: true });
 
+    const shareText = JSON.stringify(
+      title + " — দাম " + price
+    );
+
     const html = `<!doctype html>
 <html lang="bn">
 <head>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
@@ -110,58 +131,79 @@ ${image ? `
 ` : ""}
 
 <style>
-*{box-sizing:border-box}
-body{
-margin:0;
-padding:20px;
-background:#f5f7fb;
-color:#172033;
-font-family:Arial,sans-serif
+* {
+  box-sizing: border-box;
 }
-main{
-max-width:650px;
-margin:25px auto;
-background:#fff;
-padding:20px;
-border-radius:16px
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #f5f7fb;
+  color: #172033;
+  font-family: Arial, sans-serif;
 }
-img{
-display:block;
-width:100%;
-max-height:440px;
-object-fit:contain;
-background:#f0f2f6;
-border-radius:12px
+
+main {
+  max-width: 650px;
+  margin: 25px auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 16px;
 }
-h1{font-size:25px;margin:18px 0 8px}
-.price{
-font-size:24px;
-font-weight:bold;
-color:#2455a4;
-margin:12px 0
+
+img {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  object-fit: contain;
+  background: #f0f2f6;
+  border-radius: 12px;
 }
-p{line-height:1.7;white-space:pre-wrap}
-.actions{
-display:flex;
-gap:10px;
-flex-wrap:wrap;
-margin-top:20px
+
+h1 {
+  font-size: 25px;
+  margin: 18px 0 8px;
 }
-a,button{
-border:0;
-border-radius:10px;
-padding:12px 18px;
-background:#2563eb;
-color:white;
-text-decoration:none;
-font-size:16px;
-cursor:pointer
+
+.price {
+  font-size: 24px;
+  font-weight: bold;
+  color: #2455a4;
+  margin: 12px 0;
 }
-.home{background:#101827}
+
+p {
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+a, button {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.home {
+  background: #101827;
+}
 </style>
+
 </head>
 
 <body>
+
 <main>
 
 ${image ? `<img src="${safeImage}" alt="${safeName}">` : ""}
@@ -173,46 +215,54 @@ ${image ? `<img src="${safeImage}" alt="${safeName}">` : ""}
 <p>${escapeHtml(description)}</p>
 
 <div class="actions">
+
 <button id="share">শেয়ার করুন</button>
-<a class="home" href="${SITE_URL}/">MSRS-এ ফিরে যান</a>
+
+<a class="home" href="${SITE_URL}/">
+MSRS-এ ফিরে যান
+</a>
+
 </div>
 
 </main>
 
 <script>
+
 document.getElementById("share").addEventListener("click", async () => {
 
-const data = {
-title: document.title,
-text: ${JSON.stringify(title + " — দাম " + price)},
-url: location.href
-};
+  const data = {
+    title: document.title,
+    text: ${shareText},
+    url: location.href
+  };
 
-try {
+  try {
 
-if (navigator.share) {
-await navigator.share(data);
+    if (navigator.share) {
 
-} else if (navigator.clipboard) {
+      await navigator.share(data);
 
-await navigator.clipboard.writeText(location.href);
-alert("পণ্যের লিংক কপি হয়েছে।");
+    } else if (navigator.clipboard) {
 
-} else {
+      await navigator.clipboard.writeText(location.href);
+      alert("পণ্যের লিংক কপি হয়েছে।");
 
-prompt("লিংক কপি করুন:", location.href);
+    } else {
 
-}
+      prompt("লিংক কপি করুন:", location.href);
 
-} catch (e) {
+    }
 
-if (e.name !== "AbortError") {
-alert("শেয়ার করা যায়নি। লিংক কপি করে পাঠান।");
-}
+  } catch (e) {
 
-}
+    if (e.name !== "AbortError") {
+      alert("শেয়ার করা যায়নি। লিংক কপি করে পাঠান।");
+    }
+
+  }
 
 });
+
 </script>
 
 </body>
