@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>msrs Admin</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{border:0;border-radius:9px;padding:10px 14px;background:#2563eb;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+input,textarea,select{width:100%;padding:11px;border:1px solid #d8dee8;border-radius:9px;margin:6px 0;background:white}
+header{background:#101827;color:white;padding:16px}
+header .wrap{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+main{max-width:1100px;margin:auto;padding:16px}
+.box{background:white;padding:17px;border-radius:14px;margin:15px 0;box-shadow:0 2px 8px #00000008}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{border:1px solid #e5e7eb;border-radius:12px;padding:13px;margin:10px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row button{margin:3px}
+.small{color:#667085;font-size:13px}
+.price{color:#1d4ed8;font-weight:bold}
+.order{border:1px solid #dfe4ec;border-radius:12px;padding:14px;margin:12px 0}
+.order p{margin:7px 0;overflow-wrap:anywhere}
+.badge{display:inline-block;background:#e5efff;color:#174ea6;padding:5px 10px;border-radius:20px;font-size:13px}
+#message{padding:10px;border-radius:8px;margin:10px 0;white-space:pre-wrap}
+@media(max-width:600px){.grid{grid-template-columns:1fr}header .wrap{align-items:flex-start}.item .row button{flex:1}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<div>
+<strong style="font-size:24px">msrs. Admin</strong>
+<div class="small" style="color:#cbd5e1">অ্যাডমিন কন্ট্রোল প্যানেল</div>
+</div>
+<button id="logoutBtn" class="hidden">লগআউট</button>
+</div>
+</header>
+
+<main>
+
+<div class="box" id="loginBox">
+<h2>অ্যাডমিন লগইন</h2>
+<p class="small">শুধু অনুমোদিত অ্যাডমিন অ্যাকাউন্ট দিয়ে লগইন করুন।</p>
+<form id="loginForm">
+<input id="email" type="email" placeholder="অ্যাডমিন ইমেইল" required>
+<input id="password" type="password" placeholder="পাসওয়ার্ড" required>
+<button style="width:100%">লগইন</button>
+</form>
+<div id="loginError"></div>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div id="message"></div>
+
+<div class="box">
+<h2>নতুন পণ্য / পণ্য এডিট</h2>
+<form id="productForm">
+<input type="hidden" id="productId">
+
+<input id="name" placeholder="পণ্যের নাম" required>
+<div class="grid">
+<input id="price" type="number" min="0" step="0.01" placeholder="দাম" required>
+<input id="stock" type="number" min="0" step="1" placeholder="স্টক" required>
+</div>
+<input id="category" placeholder="ক্যাটাগরি">
+<input id="image" type="url" placeholder="পণ্যের ছবির লিংক (ঐচ্ছিক)">
+<textarea id="description" placeholder="পণ্যের বিবরণ"></textarea>
+
+<div class="row">
+<button type="submit">পণ্য সংরক্ষণ</button>
+<button type="button" id="clearForm" style="background:#64748b">ফর্ম খালি করুন</button>
+</div>
+</form>
+</div>
+
+<div class="box">
+<h2>পণ্য তালিকা</h2>
+<button id="reloadProducts">পণ্য রিফ্রেশ</button>
+<div id="productsList">লোড হচ্ছে...</div>
+</div>
+
+<div class="box">
+<h2>কাস্টমার অর্ডার</h2>
+<div class="row">
+<button id="reloadOrders">অর্ডার রিফ্রেশ</button>
+</div>
+<div id="ordersList">লোড হচ্ছে...</div>
+</div>
+
+</div>
+</main>
+
+<script type="module">
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getAuth,
+signInWithEmailAndPassword,
+onAuthStateChanged,
+signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+getFirestore,
+collection,
+getDocs,
+addDoc,
+updateDoc,
+deleteDoc,
+doc,
+serverTimestamp,
+query,
+orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",
+authDomain:"msrs-59437.firebaseapp.com",
+projectId:"msrs-59437",
+storageBucket:"msrs-59437.firebasestorage.app",
+messagingSenderId:"1086790169916",
+appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"
+};
+
+const ADMIN_UID="PxtD9mTX67hO0O6gB3Dl0h3P2Ty2";
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+
+let admin=null;
+
+const money=n=>"৳"+Number(n||0).toLocaleString("en-US");
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+
+function msg(text,error=false){
+$("message").textContent=text;
+$("message").style.background=error?"#fee2e2":"#dcfce7";
+$("message").style.color=error?"#991b1b":"#166534";
+}
+
+function clearForm(){
+$("productForm").reset();
+$("productId").value="";
+}
+
+$("clearForm").onclick=clearForm;
+
+$("loginForm").onsubmit=async e=>{
+e.preventDefault();
+$("loginError").textContent="";
+
+try{
+await signInWithEmailAndPassword(
+auth,
+$("email").value.trim(),
+$("password").value
+);
+}catch(err){
+$("loginError").textContent="লগইন ব্যর্থ: "+err.message;
+}
+};
+
+onAuthStateChanged(auth,user=>{
+admin=user;
+
+if(!user){
+$("loginBox").classList.remove("hidden");
+$("dashboard").classList.add("hidden");
+$("logoutBtn").classList.add("hidden");
+return;
+}
+
+if(user.uid!==ADMIN_UID){
+signOut(auth);
+$("loginError").textContent="এই অ্যাকাউন্ট অ্যাডমিন অনুমোদিত নয়।";
+return;
+}
+
+$("loginBox").classList.add("hidden");
+$("dashboard").classList.remove("hidden");
+$("logoutBtn").classList.remove("hidden");
+
+loadProducts();
+loadOrders();
+});
+
+$("logoutBtn").onclick=()=>signOut(auth);
+
+async function loadProducts(){
+if(admin?.uid!==ADMIN_UID)return;
+
+$("productsList").textContent="লোড হচ্ছে...";
+
+try{
+const snap=await getDocs(collection(db,"products"));
+
+$("productsList").innerHTML=snap.empty?
+"<p>এখনো কোনো পণ্য যোগ করা হয়নি।</p>":
+snap.docs.map(d=>{
+const p=d.data();
+
+return `
+<div class="item">
+<strong>${esc(p.name)}</strong>
+<p class="price">${money(p.price)}</p>
+<p>ক্যাটাগরি: ${esc(p.category||"অন্যান্য")}</p>
+<p>স্টক: ${esc(p.stock??0)}</p>
+<div class="row">
+<button data-edit="${d.id}">এডিট</button>
+<button data-delete="${d.id}" style="background:#dc2626">মুছুন</button>
+</div>
+</div>
+`;
+}).join("");
+
+$("productsList").querySelectorAll("[data-edit]").forEach(b=>{
+b.onclick=()=>{
+const d=snap.docs.find(x=>x.id===b.dataset.edit);
+if(!d)return;
+const p=d.data();
+
+$("productId").value=d.id;
+$("name").value=p.name||"";
+$("price").value=p.price??"";
+$("stock").value=p.stock??0;
+$("category").value=p.category||"";
+$("image").value=p.image||"";
+$("description").value=p.description||"";
+
+$("productForm").scrollIntoView({behavior:"smooth"});
+};
+});
+
+$("productsList").querySelectorAll("[data-delete]").forEach(b=>{
+b.onclick=async()=>{
+if(!confirm("এই পণ্যটি মুছে ফেলবেন?"))return;
+
+try{
+await deleteDoc(doc(db,"products",b.dataset.delete));
+msg("পণ্য মুছে ফেলা হয়েছে।");
+loadProducts();
+}catch(err){
+msg("মুছতে সমস্যা: "+err.message,true);
+}
+};
+});
+
+}catch(err){
+$("productsList").textContent="পণ্য লোড ব্যর্থ: "+err.message;
+}
+}
+
+$("productForm").onsubmit=async e=>{
+e.preventDefault();
+if(admin?.uid!==ADMIN_UID)return;
+
+const data={
+name:$("name").value.trim(),
+price:Number($("price").value),
+stock:Number($("stock").value),
+category:$("category").value.trim(),
+image:$("image").value.trim(),
+description:$("description").value.trim(),
+active:true,
+updatedAt:serverTimestamp()
+};
+
+try{
+const id=$("productId").value;
+
+if(id){
+await updateDoc(doc(db,"products",id),data);
+msg("পণ্য আপডেট হয়েছে!");
+}else{
+await addDoc(collection(db,"products"),{
+...data,
+createdAt:serverTimestamp()
+});
+msg("নতুন পণ্য যোগ হয়েছে!");
+}
+
+clearForm();
+await loadProducts();
+
+}catch(err){
+msg("সংরক্ষণ ব্যর্থ: "+err.message,true);
+}
+};
+
+$("reloadProducts").onclick=loadProducts;
+
+async function loadOrders(){
+if(admin?.uid!==ADMIN_UID)return;
+
+$("ordersList").textContent="অর্ডার লোড হচ্ছে...";
+
+try{
+const snap=await getDocs(
+query(collection(db,"orders"),orderBy("createdAt","desc"))
+);
+
+if(snap.empty){
+$("ordersList").innerHTML="<p>কোনো অর্ডার নেই।</p>";
+return;
+}
+
+$("ordersList").innerHTML=snap.docs.map(d=>{
+const o=d.data();
+const items=Array.isArray(o.items)?o.items:[];
+
+return `
+<div class="order">
+<strong>অর্ডার: ${esc(d.id)}</strong>
+<p><span class="badge">${esc(o.status||"নতুন")}</span></p>
+<p>👤 ${esc(o.customerName||"")}</p>
+<p>📞 ${esc(o.phone||"")}</p>
+<p>📍 ${esc(o.address||"")}</p>
+<p><b>পণ্য:</b></p>
+${items.map(i=>`<p>• ${esc(i.name)} — ${esc(i.quantity)} × ${money(i.price)}</p>`).join("")}
+<p><b>মোট: ${money(o.total)}</b></p>
+<label>অর্ডার স্ট্যাটাস</label>
+<select data-status="${d.id}">
+<option ${o.status==="নতুন"?"selected":""}>নতুন</option>
+<option ${o.status==="নিশ্চিত"?"selected":""}>নিশ্চিত</option>
+<option ${o.status==="প্রসেসিং"?"selected":""}>প্রসেসিং</option>
+<option ${o.status==="পাঠানো হয়েছে"?"selected":""}>পাঠানো হয়েছে</option>
+<option ${o.status==="সম্পন্ন"?"selected":""}>সম্পন্ন</option>
+<option ${o.status==="বাতিল"?"selected":""}>বাতিল</option>
+</select>
+<button data-save="${d.id}">স্ট্যাটাস সংরক্ষণ</button>
+<button data-delorder="${d.id}" style="background:#dc2626">অর্ডার মুছুন</button>
+</div>
+`;
+}).join("");
+
+$("ordersList").querySelectorAll("[data-save]").forEach(b=>{
+b.onclick=async()=>{
+const id=b.dataset.save;
+const status=$("ordersList").querySelector('[data-status="'+id+'"]').value;
+
+try{
+await updateDoc(doc(db,"orders",id),{
+status,
+updatedAt:serverTimestamp()
+});
+msg("অর্ডারের স্ট্যাটাস আপডেট হয়েছে।");
+}catch(err){
+msg("স্ট্যাটাস পরিবর্তন ব্যর্থ: "+err.message,true);
+}
+};
+});
+
+$("ordersList").querySelectorAll("[data-delorder]").forEach(b=>{
+b.onclick=async()=>{
+if(!confirm("অর্ডারটি স্থায়ীভাবে মুছবেন?"))return;
+
+try{
+await deleteDoc(doc(db,"orders",b.dataset.delorder));
+msg("অর্ডার মুছে ফেলা হয়েছে।");
+loadOrders();
+}catch(err){
+msg("অর্ডার মুছতে সমস্যা: "+err.message,true);
+}
+};
+});
+
+}catch(err){
+$("ordersList").textContent="অর্ডার লোড ব্যর্থ: "+err.message;
+}
+}
+
+$("reloadOrders").onclick=loadOrders;
+
+</script>
+</body>
+</html>
