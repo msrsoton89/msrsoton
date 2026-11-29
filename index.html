@@ -33,6 +33,7 @@ main{max-width:1100px;margin:auto;padding:15px}
 .name{font-weight:bold;font-size:17px}
 .price{font-size:19px;color:#2455a4;font-weight:bold;margin:8px 0}
 .info button{width:100%}
+.detail-btn{margin-top:8px;background:#101827}
 .muted{color:#777;font-size:13px}
 .modal{position:fixed;inset:0;background:#0009;z-index:10;display:grid;place-items:center;padding:12px}
 .hidden{display:none!important}
@@ -53,7 +54,6 @@ footer{text-align:center;padding:24px;color:#777}
 </head>
 
 <body>
-
 <header>
 <div class="nav">
 <div class="logo">msrs<span>.</span></div>
@@ -67,7 +67,6 @@ footer{text-align:center;padding:24px;color:#777}
 </section>
 
 <main>
-
 <div class="search">
 <input id="search" placeholder="পণ্য খুঁজুন...">
 <button id="refresh">রিফ্রেশ</button>
@@ -79,11 +78,9 @@ footer{text-align:center;padding:24px;color:#777}
 
 <h2>সকল পণ্য</h2>
 <div class="muted" id="productCount"></div>
-
 <div class="grid" id="products">
 <div>পণ্য লোড হচ্ছে...</div>
 </div>
-
 </main>
 
 <footer>
@@ -101,9 +98,7 @@ footer{text-align:center;padding:24px;color:#777}
 </div>
 
 <script type="module">
-
-import {initializeApp}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
 getFirestore,
@@ -169,8 +164,7 @@ renderCategories();
 renderProducts();
 
 }catch(e){
-$("products").innerHTML=
-"<p>পণ্য লোড হয়নি। Firebase সংযোগ পরীক্ষা করুন।</p>";
+$("products").innerHTML="<p>পণ্য লোড হয়নি। Firebase সংযোগ পরীক্ষা করুন।</p>";
 console.error(e);
 }
 }
@@ -207,15 +201,21 @@ $("products").innerHTML=list.length?
 list.map(p=>`
 <div class="card">
 <div class="photo">
-${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}">`:"ছবি নেই"}
+${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:"ছবি নেই"}
 </div>
 <div class="info">
 <div class="name">${esc(p.name)}</div>
 <div class="muted">${esc(p.category||"অন্যান্য")}</div>
 <div class="price">${money(p.price)}</div>
+
 <button data-add="${esc(p.id)}" ${Number(p.stock??0)<=0?"disabled":""}>
 কার্টে যোগ করুন
 </button>
+
+<button class="detail-btn" data-detail="${esc(p.id)}">
+বিস্তারিত দেখুন
+</button>
+
 </div>
 </div>
 `).join("")
@@ -223,6 +223,12 @@ ${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}">`:"ছবি নে�
 
 $("products").querySelectorAll("[data-add]").forEach(b=>{
 b.onclick=()=>addCart(b.dataset.add);
+});
+
+$("products").querySelectorAll("[data-detail]").forEach(b=>{
+b.onclick=()=>{
+location.href="/product/"+encodeURIComponent(b.dataset.detail)+"/";
+};
 });
 }
 
@@ -249,7 +255,6 @@ showCart();
 }
 
 function showCart(){
-const total=cart.reduce((n,x)=>n+x*x.qty,0);
 const correctTotal=cart.reduce((n,x)=>n+x.price*x.qty,0);
 
 const rows=cart.map((x,i)=>`
@@ -334,7 +339,6 @@ btn.disabled=true;
 btn.textContent="অর্ডার পাঠানো হচ্ছে...";
 
 try{
-
 await addDoc(collection(db,"orders"),{
 customerName:name,
 phone:phone,
@@ -359,9 +363,7 @@ showModal("অর্ডার সফল",`
 <button id="successClose" style="width:100%">ঠিক আছে</button>
 `);
 
-$("successClose").onclick=()=>{
-closeModal();
-};
+$("successClose").onclick=closeModal;
 
 }catch(err){
 btn.disabled=false;
@@ -380,7 +382,6 @@ $("year").textContent=new Date().getFullYear();
 
 saveCart();
 loadProducts();
-
 </script>
 </body>
 </html>
