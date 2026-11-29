@@ -1,4 +1,3 @@
-
 // scripts/generate-product-pages.cjs
 
 const fs = require("fs");
@@ -7,7 +6,6 @@ const path = require("path");
 const { initializeApp, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 
-// Firebase Service Account
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
 
 if (!rawServiceAccount) {
@@ -16,7 +14,6 @@ if (!rawServiceAccount) {
 
 const serviceAccount = JSON.parse(rawServiceAccount);
 
-// নতুন Firebase Admin SDK initialization
 initializeApp({
   credential: cert(serviceAccount)
 });
@@ -26,7 +23,7 @@ const db = getFirestore();
 const SITE_URL = "https://msrs.web.app";
 const OUTPUT_DIR = path.join(process.cwd(), "public", "product");
 
-// HTML escape
+// HTML Escape
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;",
@@ -35,6 +32,29 @@ function escapeHtml(value) {
     '"': "&quot;",
     "'": "&#39;"
   }[ch]));
+}
+
+// Google Drive image URL converter
+function getImageUrl(raw) {
+  const url = String(raw || "").trim();
+
+  if (!url) return "";
+
+  const match =
+    url.match(/drive\.google\.com\/file\/d\/([^/]+)/) ||
+    url.match(/[?&]id=([^&]+)/);
+
+  if (match && match[1]) {
+    const fileId = match[1];
+
+    return (
+      "https://drive.google.com/thumbnail?id=" +
+      encodeURIComponent(fileId) +
+      "&sz=w1200"
+    );
+  }
+
+  return url;
 }
 
 // Price format
@@ -66,7 +86,8 @@ async function main() {
       "MSRS অনলাইন শপ"
     );
 
-    const image = String(product.image || "");
+    // Convert image link
+    const image = getImageUrl(product.image);
 
     const url =
       SITE_URL +
@@ -75,6 +96,7 @@ async function main() {
       "/";
 
     const safeTitle = escapeHtml(title + " | MSRS");
+
     const safeDescription = escapeHtml(
       description + " — দাম " + price
     );
@@ -105,32 +127,34 @@ async function main() {
 
 <link rel="canonical" href="${safeUrl}">
 
+<!-- Open Graph / Facebook / WhatsApp -->
 <meta property="og:type" content="product">
 <meta property="og:site_name" content="MSRS">
 <meta property="og:title" content="${safeTitle}">
 <meta property="og:description" content="${safeDescription}">
 <meta property="og:url" content="${safeUrl}">
 
-${image ? `
 <meta property="og:image" content="${safeImage}">
 <meta property="og:image:secure_url" content="${safeImage}">
 <meta property="og:image:alt" content="${safeName}">
-` : ""}
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
 
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${safeTitle}">
+<meta name="twitter:description" content="${safeDescription}">
+<meta name="twitter:image" content="${safeImage}">
+
+<!-- Product price -->
 <meta property="product:price:amount"
 content="${escapeHtml(Number(product.price || 0))}">
 
 <meta property="product:price:currency" content="BDT">
 
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${safeTitle}">
-<meta name="twitter:description" content="${safeDescription}">
-
-${image ? `
-<meta name="twitter:image" content="${safeImage}">
-` : ""}
-
 <style>
+
 * {
   box-sizing: border-box;
 }
@@ -198,6 +222,7 @@ a, button {
 .home {
   background: #101827;
 }
+
 </style>
 
 </head>
