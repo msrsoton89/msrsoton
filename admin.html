@@ -29,7 +29,35 @@ main{max-width:1100px;margin:auto;padding:16px}
 .order p{margin:7px 0;overflow-wrap:anywhere}
 .badge{display:inline-block;background:#e5efff;color:#174ea6;padding:5px 10px;border-radius:20px;font-size:13px}
 #message{padding:10px;border-radius:8px;margin:10px 0;white-space:pre-wrap}
-@media(max-width:600px){.grid{grid-template-columns:1fr}header .wrap{align-items:flex-start}.item .row button{flex:1}}
+
+.product-info{
+display:flex;
+align-items:center;
+gap:12px;
+margin-bottom:12px;
+min-width:0;
+}
+.product-thumb{
+width:85px;
+height:85px;
+flex:0 0 85px;
+object-fit:contain;
+background:#f1f5f9;
+border-radius:10px;
+border:1px solid #e5e7eb;
+}
+.product-info>div{
+min-width:0;
+overflow-wrap:anywhere;
+}
+.product-info p{margin:6px 0}
+
+@media(max-width:600px){
+.grid{grid-template-columns:1fr}
+header .wrap{align-items:flex-start}
+.item .row button{flex:1}
+.product-thumb{width:75px;height:75px;flex-basis:75px}
+}
 </style>
 </head>
 <body>
@@ -207,37 +235,87 @@ loadOrders();
 
 $("logoutBtn").onclick=()=>signOut(auth);
 
+/* ছবির লিংক ঠিক করার ফাংশন */
+function getAdminImageUrl(raw){
+if(!raw)return "";
+
+let url=String(raw).trim();
+
+const fileMatch=url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+const openMatch=url.match(/[?&]id=([^&]+)/);
+
+const id=fileMatch?.[1]||openMatch?.[1];
+
+if(id){
+return "https://drive.google.com/thumbnail?id="+
+encodeURIComponent(id)+"&sz=w400";
+}
+
+return url;
+}
+
+/* পণ্যের তালিকা ও ছবি */
 async function loadProducts(){
+
 if(admin?.uid!==ADMIN_UID)return;
 
 $("productsList").textContent="লোড হচ্ছে...";
 
 try{
+
 const snap=await getDocs(collection(db,"products"));
 
 $("productsList").innerHTML=snap.empty?
 "<p>এখনো কোনো পণ্য যোগ করা হয়নি।</p>":
+
 snap.docs.map(d=>{
+
 const p=d.data();
+const imageUrl=getAdminImageUrl(p.image);
 
 return `
 <div class="item">
+
+<div class="product-info">
+
+${
+imageUrl
+? `<img
+class="product-thumb"
+src="${esc(imageUrl)}"
+alt="${esc(p.name||"পণ্য")}"
+loading="lazy"
+onerror="this.onerror=null;this.style.display='none';">`
+: `<div class="product-thumb" style="display:grid;place-items:center;text-align:center;font-size:12px">ছবি নেই</div>`
+}
+
+<div>
 <strong>${esc(p.name)}</strong>
 <p class="price">${money(p.price)}</p>
 <p>ক্যাটাগরি: ${esc(p.category||"অন্যান্য")}</p>
 <p>স্টক: ${esc(p.stock??0)}</p>
+</div>
+
+</div>
+
 <div class="row">
 <button data-edit="${d.id}">এডিট</button>
 <button data-delete="${d.id}" style="background:#dc2626">মুছুন</button>
 </div>
+
 </div>
 `;
+
 }).join("");
 
+/* এডিট */
 $("productsList").querySelectorAll("[data-edit]").forEach(b=>{
+
 b.onclick=()=>{
+
 const d=snap.docs.find(x=>x.id===b.dataset.edit);
 if(!d)return;
+
 const p=d.data();
 
 $("productId").value=d.id;
@@ -249,33 +327,51 @@ $("image").value=p.image||"";
 $("description").value=p.description||"";
 
 $("productForm").scrollIntoView({behavior:"smooth"});
+
 };
+
 });
 
+/* ডিলিট */
 $("productsList").querySelectorAll("[data-delete]").forEach(b=>{
+
 b.onclick=async()=>{
+
 if(!confirm("এই পণ্যটি মুছে ফেলবেন?"))return;
 
 try{
+
 await deleteDoc(doc(db,"products",b.dataset.delete));
+
 msg("পণ্য মুছে ফেলা হয়েছে।");
-loadProducts();
+
+await loadProducts();
+
 }catch(err){
 msg("মুছতে সমস্যা: "+err.message,true);
 }
+
 };
+
 });
 
 }catch(err){
-$("productsList").textContent="পণ্য লোড ব্যর্থ: "+err.message;
+
+$("productsList").textContent=
+"পণ্য লোড ব্যর্থ: "+err.message;
+
 }
+
 }
 
 $("productForm").onsubmit=async e=>{
+
 e.preventDefault();
+
 if(admin?.uid!==ADMIN_UID)return;
 
 const data={
+
 name:$("name").value.trim(),
 price:Number($("price").value),
 stock:Number($("stock").value),
@@ -284,62 +380,86 @@ image:$("image").value.trim(),
 description:$("description").value.trim(),
 active:true,
 updatedAt:serverTimestamp()
+
 };
 
 try{
+
 const id=$("productId").value;
 
 if(id){
+
 await updateDoc(doc(db,"products",id),data);
 msg("পণ্য আপডেট হয়েছে!");
+
 }else{
+
 await addDoc(collection(db,"products"),{
 ...data,
 createdAt:serverTimestamp()
 });
+
 msg("নতুন পণ্য যোগ হয়েছে!");
+
 }
 
 clearForm();
+
 await loadProducts();
 
 }catch(err){
+
 msg("সংরক্ষণ ব্যর্থ: "+err.message,true);
+
 }
+
 };
 
 $("reloadProducts").onclick=loadProducts;
 
+/* অর্ডার লোড */
 async function loadOrders(){
+
 if(admin?.uid!==ADMIN_UID)return;
 
 $("ordersList").textContent="অর্ডার লোড হচ্ছে...";
 
 try{
+
 const snap=await getDocs(
 query(collection(db,"orders"),orderBy("createdAt","desc"))
 );
 
 if(snap.empty){
+
 $("ordersList").innerHTML="<p>কোনো অর্ডার নেই।</p>";
 return;
+
 }
 
 $("ordersList").innerHTML=snap.docs.map(d=>{
+
 const o=d.data();
 const items=Array.isArray(o.items)?o.items:[];
 
 return `
 <div class="order">
+
 <strong>অর্ডার: ${esc(d.id)}</strong>
+
 <p><span class="badge">${esc(o.status||"নতুন")}</span></p>
 <p>👤 ${esc(o.customerName||"")}</p>
 <p>📞 ${esc(o.phone||"")}</p>
 <p>📍 ${esc(o.address||"")}</p>
+
 <p><b>পণ্য:</b></p>
+
 ${items.map(i=>`<p>• ${esc(i.name)} — ${esc(i.quantity)} × ${money(i.price)}</p>`).join("")}
+
 <p><b>মোট: ${money(o.total)}</b></p>
+
 <label>অর্ডার স্ট্যাটাস</label>
+
 <select data-status="${d.id}">
 <option ${o.status==="নতুন"?"selected":""}>নতুন</option>
 <option ${o.status==="নিশ্চিত"?"selected":""}>নিশ্চিত</option>
@@ -348,46 +468,74 @@ ${items.map(i=>`<p>• ${esc(i.name)} — ${esc(i.quantity)} × ${money(i.price)
 <option ${o.status==="সম্পন্ন"?"selected":""}>সম্পন্ন</option>
 <option ${o.status==="বাতিল"?"selected":""}>বাতিল</option>
 </select>
+
 <button data-save="${d.id}">স্ট্যাটাস সংরক্ষণ</button>
 <button data-delorder="${d.id}" style="background:#dc2626">অর্ডার মুছুন</button>
+
 </div>
 `;
+
 }).join("");
 
+/* স্ট্যাটাস সংরক্ষণ */
 $("ordersList").querySelectorAll("[data-save]").forEach(b=>{
+
 b.onclick=async()=>{
+
 const id=b.dataset.save;
 const status=$("ordersList").querySelector('[data-status="'+id+'"]').value;
 
 try{
+
 await updateDoc(doc(db,"orders",id),{
 status,
 updatedAt:serverTimestamp()
 });
+
 msg("অর্ডারের স্ট্যাটাস আপডেট হয়েছে।");
+
 }catch(err){
+
 msg("স্ট্যাটাস পরিবর্তন ব্যর্থ: "+err.message,true);
+
 }
+
 };
+
 });
 
+/* অর্ডার ডিলিট */
 $("ordersList").querySelectorAll("[data-delorder]").forEach(b=>{
+
 b.onclick=async()=>{
+
 if(!confirm("অর্ডারটি স্থায়ীভাবে মুছবেন?"))return;
 
 try{
+
 await deleteDoc(doc(db,"orders",b.dataset.delorder));
+
 msg("অর্ডার মুছে ফেলা হয়েছে।");
-loadOrders();
+
+await loadOrders();
+
 }catch(err){
+
 msg("অর্ডার মুছতে সমস্যা: "+err.message,true);
+
 }
+
 };
+
 });
 
 }catch(err){
-$("ordersList").textContent="অর্ডার লোড ব্যর্থ: "+err.message;
+
+$("ordersList").textContent=
+"অর্ডার লোড ব্যর্থ: "+err.message;
+
 }
+
 }
 
 $("reloadOrders").onclick=loadOrders;
