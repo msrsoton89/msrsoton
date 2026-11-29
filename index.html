@@ -109,7 +109,9 @@ getFirestore,
 collection,
 getDocs,
 addDoc,
-serverTimestamp
+serverTimestamp,
+runTransaction,
+doc
 }from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
@@ -378,6 +380,10 @@ showCart();
 $("checkout").onclick=checkout;
 }
 
+/* =================================================
+   অর্ডার + স্টক কাটার নিরাপদ Transaction
+================================================= */
+
 async function checkout(){
 if(!cart.length)return;
 
@@ -408,21 +414,102 @@ btn.disabled=true;
 btn.textContent="অর্ডার পাঠানো হচ্ছে...";
 
 try{
-await addDoc(collection(db,"orders"),{
+
+/* কার্টে একই পণ্য একাধিকবার থাকলে একত্র করা */
+const quantities={};
+
+cart.forEach(item=>{
+const qty=Number(item.qty);
+if(!Number.isInteger(qty)||qty<1){
+throw new Error("কার্টে পণ্যের পরিমাণ সঠিক নয়।");
+}
+quantities[item.id]=(quantities[item.id]||0)+qty;
+});
+
+const productIds=Object.keys(quantities);
+const productRefs=productIds.map(id=>doc(db,"products",id));
+const orderRef=doc(collection(db,"orders"));
+
+await runTransaction(db,async transaction=>{
+
+/* প্রথমে সব পণ্যের বর্তমান তথ্য পড়া */
+const productSnaps=[];
+
+for(const ref of productRefs){
+const snap=await transaction.get(ref);
+productSnaps.push(snap);
+}
+
+/* বর্তমান ডাটাবেসের দাম, স্টক ও পণ্য যাচাই */
+const verifiedItems=[];
+let verifiedTotal=0;
+
+for(let i=0;i<productSnaps.length;i++){
+
+const snap=productSnaps[i];
+const id=productIds[i];
+const qty=quantities[id];
+
+if(!snap.exists()){
+throw new Error("একটি পণ্য আর পাওয়া যাচ্ছে না।");
+}
+
+const p=snap.data();
+const stock=Number(p.stock||0);
+
+if(p.active===false){
+throw new Error((p.name||"পণ্য")+" বর্তমানে বিক্রির জন্য নেই।");
+}
+
+if(stock<qty){
+throw new Error(
+(p.name||"পণ্য")+" এর পর্যাপ্ত স্টক নেই। বর্তমানে স্টক: "+stock
+);
+}
+
+const price=Number(p.price||0);
+
+if(!Number.isFinite(price)||price<0){
+throw new Error("পণ্যের দাম সঠিক নয়।");
+}
+
+verifiedItems.push({
+productId:id,
+name:p.name||"",
+price:price,
+quantity:qty
+});
+
+verifiedTotal+=price*qty;
+}
+
+/* যাচাই শেষ হলে স্টক কমানো */
+for(let i=0;i<productSnaps.length;i++){
+
+const p=productSnaps[i].data();
+const id=productIds[i];
+const qty=quantities[id];
+
+transaction.update(productRefs[i],{
+stock:Number(p.stock)-qty
+});
+
+}
+
+/* স্টক কমানো এবং অর্ডার তৈরি একই Transaction-এ */
+transaction.set(orderRef,{
 customerName:name,
 phone:phone,
 address:address,
-items:cart.map(x=>({
-productId:x.id,
-name:x.name,
-price:x.price,
-quantity:x.qty
-})),
-total:correctTotal,
+items:verifiedItems,
+total:verifiedTotal,
 status:"নতুন",
 createdAt:serverTimestamp()
 });
 
+});
+
+/* সফল অর্ডার হলে কার্ট খালি */
 cart=[];
 saveCart();
 
@@ -435,10 +522,14 @@ showModal("অর্ডার সফল",`
 $("successClose").onclick=closeModal;
 
 }catch(err){
+
 btn.disabled=false;
 btn.textContent="অর্ডার নিশ্চিত করুন";
-alert("অর্ডার জমা হয়নি। Firebase Rules পরীক্ষা করুন।");
+
+alert(err.message||"অর্ডার জমা হয়নি। স্টক অথবা Firebase Rules পরীক্ষা করুন।");
+
 console.error("Order error:",err);
+
 }
 };
 }
