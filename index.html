@@ -110,7 +110,7 @@ collection,
 getDocs,
 addDoc,
 serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+}from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
 apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",
@@ -127,6 +127,10 @@ const $=id=>document.getElementById(id);
 
 let products=[];
 let activeCategory="all";
+
+/* শেয়ার লিংক থেকে Product ID */
+const sharedProductId=new URLSearchParams(location.search).get("product");
+
 let cart=JSON.parse(localStorage.getItem("msrs_cart")||"[]");
 
 const money=n=>"৳"+Number(n||0).toLocaleString("en-US");
@@ -144,20 +148,14 @@ function getImageUrl(raw){
 if(!raw)return "";
 
 const url=String(raw).trim();
-
-/* Drive file/d/ID/view URL */
 const fileMatch=url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
-
-/* Drive open?id=ID or uc?id=ID */
 const openMatch=url.match(/[?&]id=([^&]+)/);
-
 const id=fileMatch?.[1]||openMatch?.[1];
 
 if(id){
 return "https://drive.google.com/thumbnail?id="+
 encodeURIComponent(id)+"&sz=w1000";
 }
-
 return url;
 }
 
@@ -170,7 +168,6 @@ if(idMatch){
 const id=idMatch[1];
 const fallback="https://drive.google.com/uc?export=view&id="+id;
 
-/* Second attempt */
 if(!img.dataset.fallbackUsed){
 img.dataset.fallbackUsed="1";
 img.src=fallback;
@@ -178,10 +175,8 @@ return;
 }
 }
 
-/* If all attempts fail */
 img.onerror=null;
 img.style.display="none";
-
 const holder=img.parentElement;
 if(holder){
 holder.innerHTML='<span class="no-photo">ছবি দেখা যাচ্ছে না</span>';
@@ -202,20 +197,16 @@ $("modal").classList.remove("hidden");
 function closeModal(){
 $("modal").classList.add("hidden");
 }
-
 $("closeModal").onclick=closeModal;
 
 async function loadProducts(){
 try{
 const snap=await getDocs(collection(db,"products"));
-
 products=snap.docs
 .map(d=>({id:d.id,...d.data()}))
 .filter(p=>p.active!==false);
-
 renderCategories();
 renderProducts();
-
 }catch(e){
 $("products").innerHTML="<p>পণ্য লোড হয়নি। Firebase সংযোগ পরীক্ষা করুন।</p>";
 console.error(e);
@@ -244,11 +235,24 @@ function renderProducts(){
 const term=$("search").value.toLowerCase().trim();
 
 const list=products.filter(p=>
+(!sharedProductId||p.id===sharedProductId)&&
 (activeCategory==="all"||p.category===activeCategory)&&
 (`${p.name||""} ${p.description||""}`).toLowerCase().includes(term)
 );
 
-$("productCount").textContent=list.length+"টি পণ্য";
+$("productCount").textContent=sharedProductId?
+(list.length?"শেয়ার করা পণ্য":"পণ্যটি পাওয়া যায়নি"):
+list.length+"টি পণ্য";
+
+/* নির্দিষ্ট শেয়ার পণ্য মোড */
+if(sharedProductId){
+$("categories").style.display="none";
+$("search").parentElement.style.display="none";
+document.querySelector(".hero").style.display="none";
+document.querySelector("main h2").textContent="শেয়ার করা পণ্য";
+$("refresh").textContent="সব পণ্য";
+$("refresh").onclick=()=>location.href="/";
+}
 
 $("products").innerHTML=list.length?
 list.map(p=>{
@@ -284,7 +288,6 @@ data-original="${esc(p.image)}">`
 }).join("")
 :"<p>কোনো পণ্য পাওয়া যায়নি।</p>";
 
-/* Bind image error handler safely inside module */
 $("products").querySelectorAll(".photo img").forEach(img=>{
 img.onerror=()=>imageFallback(img);
 });
@@ -305,7 +308,6 @@ const p=products.find(x=>x.id===id);
 if(!p)return;
 
 const found=cart.find(x=>x.id===id);
-
 if(found){
 found.qty++;
 }else{
@@ -317,7 +319,6 @@ image:p.image||"",
 qty:1
 });
 }
-
 saveCart();
 showCart();
 }
@@ -445,9 +446,7 @@ console.error("Order error:",err);
 $("cartBtn").onclick=showCart;
 $("search").oninput=renderProducts;
 $("refresh").onclick=loadProducts;
-
 $("year").textContent=new Date().getFullYear();
-
 saveCart();
 loadProducts();
 
