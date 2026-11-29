@@ -5,13 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>msrs Admin</title>
+<title>MSRS Admin</title>
 
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
 button,input,textarea,select{font:inherit}
-button{border:0;border-radius:9px;padding:10px 14px;background:#2563eb;color:#fff;cursor:pointer}
+button{border:0;border-radius:9px;padding:10px 14px;background:#2563eb;color:white;cursor:pointer;margin:3px}
 button:disabled{opacity:.6}
 input,textarea,select{width:100%;padding:11px;border:1px solid #d8dee8;border-radius:9px;margin:6px 0;background:white}
 header{background:#101827;color:white;padding:16px}
@@ -20,42 +20,26 @@ main{max-width:1100px;margin:auto;padding:16px}
 .box{background:white;padding:17px;border-radius:14px;margin:15px 0;box-shadow:0 2px 8px #00000008}
 .hidden{display:none!important}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.item{border:1px solid #e5e7eb;border-radius:12px;padding:13px;margin:10px 0}
+.item,.customer{border:1px solid #e5e7eb;border-radius:12px;padding:13px;margin:10px 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row button{margin:3px}
 .small{color:#667085;font-size:13px}
 .price{color:#1d4ed8;font-weight:bold}
 .order{border:1px solid #dfe4ec;border-radius:12px;padding:14px;margin:12px 0}
-.order p{margin:7px 0;overflow-wrap:anywhere}
+.order p,.customer p{margin:7px 0;overflow-wrap:anywhere}
 .badge{display:inline-block;background:#e5efff;color:#174ea6;padding:5px 10px;border-radius:20px;font-size:13px}
-#message{padding:10px;border-radius:8px;margin:10px 0;white-space:pre-wrap}
-
-.product-info{
-display:flex;
-align-items:center;
-gap:12px;
-margin-bottom:12px;
-min-width:0;
-}
-.product-thumb{
-width:85px;
-height:85px;
-flex:0 0 85px;
-object-fit:contain;
-background:#f1f5f9;
-border-radius:10px;
-border:1px solid #e5e7eb;
-}
-.product-info>div{
-min-width:0;
-overflow-wrap:anywhere;
-}
+#message,#loginError{padding:10px;border-radius:8px;margin:10px 0;white-space:pre-wrap}
+.product-info{display:flex;align-items:center;gap:12px;margin-bottom:12px;min-width:0}
+.product-thumb{width:85px;height:85px;flex:0 0 85px;object-fit:contain;background:#f1f5f9;border-radius:10px;border:1px solid #e5e7eb}
+.product-info>div{min-width:0;overflow-wrap:anywhere}
 .product-info p{margin:6px 0}
-
+.status-Pending{background:#fff7d6;color:#8a5a00}
+.status-Approved{background:#dcfce7;color:#166534}
+.status-Blocked{background:#fee2e2;color:#991b1b}
+.status-Cancelled{background:#e5e7eb;color:#374151}
 @media(max-width:600px){
 .grid{grid-template-columns:1fr}
 header .wrap{align-items:flex-start}
-.item .row button{flex:1}
+.item .row button,.customer .row button{flex:1}
 .product-thumb{width:75px;height:75px;flex-basis:75px}
 }
 </style>
@@ -86,14 +70,13 @@ header .wrap{align-items:flex-start}
 </div>
 
 <div id="dashboard" class="hidden">
-
 <div id="message"></div>
 
+<!-- PRODUCTS -->
 <div class="box">
 <h2>নতুন পণ্য / পণ্য এডিট</h2>
 <form id="productForm">
 <input type="hidden" id="productId">
-
 <input id="name" placeholder="পণ্যের নাম" required>
 <div class="grid">
 <input id="price" type="number" min="0" step="0.01" placeholder="দাম" required>
@@ -102,7 +85,6 @@ header .wrap{align-items:flex-start}
 <input id="category" placeholder="ক্যাটাগরি">
 <input id="image" type="url" placeholder="পণ্যের ছবির লিংক (ঐচ্ছিক)">
 <textarea id="description" placeholder="পণ্যের বিবরণ"></textarea>
-
 <div class="row">
 <button type="submit">পণ্য সংরক্ষণ</button>
 <button type="button" id="clearForm" style="background:#64748b">ফর্ম খালি করুন</button>
@@ -116,40 +98,36 @@ header .wrap{align-items:flex-start}
 <div id="productsList">লোড হচ্ছে...</div>
 </div>
 
+<!-- CUSTOMER MANAGEMENT -->
 <div class="box">
-<h2>কাস্টমার অর্ডার</h2>
+<h2>গ্রাহক ব্যবস্থাপনা</h2>
+<p class="small">Firebase Store থেকে গ্রাহক তথ্য</p>
 <div class="row">
-<button id="reloadOrders">অর্ডার রিফ্রেশ</button>
+<button id="reloadCustomers">গ্রাহক রিফ্রেশ</button>
 </div>
-<div id="ordersList">লোড হচ্ছে...</div>
+<div id="customersList">গ্রাহক লোড হচ্ছে...</div>
 </div>
 
+<!-- ORDERS -->
+<div class="box">
+<h2>কাস্টমার অর্ডার</h2>
+<button id="reloadOrders">অর্ডার রিফ্রেশ</button>
+<div id="ordersList">লোড হচ্ছে...</div>
+</div>
 </div>
 </main>
 
 <script type="module">
-
 import {initializeApp}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
-getAuth,
-signInWithEmailAndPassword,
-onAuthStateChanged,
-signOut
+getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
-getFirestore,
-collection,
-getDocs,
-addDoc,
-updateDoc,
-deleteDoc,
-doc,
-serverTimestamp,
-query,
-orderBy
+getFirestore,collection,getDocs,addDoc,updateDoc,deleteDoc,
+doc,serverTimestamp,query,orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
@@ -163,22 +141,19 @@ appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"
 
 const ADMIN_UID="PxtD9mTX67hO0O6gB3Dl0h3P2Ty2";
 
+// Apps Script Backend
+const BACKEND_URL="https://script.google.com/macros/s/AKfycbwtbrwvnjJbEgmPDJtDjZIkJpawwLjihcJhPFDbytJkWGMtjWJSlpPEX4ID4mnpzMrEuQ/exec";
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-
 const $=id=>document.getElementById(id);
 
 let admin=null;
-
 const money=n=>"৳"+Number(n||0).toLocaleString("en-US");
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 
 function msg(text,error=false){
@@ -187,23 +162,25 @@ $("message").style.background=error?"#fee2e2":"#dcfce7";
 $("message").style.color=error?"#991b1b":"#166534";
 }
 
-function clearForm(){
-$("productForm").reset();
-$("productId").value="";
+// Apps Script request helper
+async function backend(action,payload={}){
+const idToken=await admin.getIdToken();
+
+const response=await fetch(BACKEND_URL,{
+method:"POST",
+headers:{"Content-Type":"text/plain;charset=utf-8"},
+body:JSON.stringify({action,...payload,idToken})
+});
+
+return await response.json();
 }
 
-$("clearForm").onclick=clearForm;
-
+// LOGIN
 $("loginForm").onsubmit=async e=>{
 e.preventDefault();
 $("loginError").textContent="";
-
 try{
-await signInWithEmailAndPassword(
-auth,
-$("email").value.trim(),
-$("password").value
-);
+await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
 }catch(err){
 $("loginError").textContent="লগইন ব্যর্থ: "+err.message;
 }
@@ -231,93 +208,49 @@ $("logoutBtn").classList.remove("hidden");
 
 loadProducts();
 loadOrders();
+loadCustomers();
 });
 
 $("logoutBtn").onclick=()=>signOut(auth);
 
-/* ছবির লিংক ঠিক করার ফাংশন */
+// IMAGE URL
 function getAdminImageUrl(raw){
 if(!raw)return "";
-
 let url=String(raw).trim();
-
 const fileMatch=url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
 const openMatch=url.match(/[?&]id=([^&]+)/);
-
 const id=fileMatch?.[1]||openMatch?.[1];
-
-if(id){
-return "https://drive.google.com/thumbnail?id="+
-encodeURIComponent(id)+"&sz=w400";
-}
-
+if(id)return "https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w400";
 return url;
 }
 
-/* পণ্যের তালিকা ও ছবি */
+// LOAD PRODUCTS
 async function loadProducts(){
-
 if(admin?.uid!==ADMIN_UID)return;
-
 $("productsList").textContent="লোড হচ্ছে...";
-
 try{
-
 const snap=await getDocs(collection(db,"products"));
-
-$("productsList").innerHTML=snap.empty?
-"<p>এখনো কোনো পণ্য যোগ করা হয়নি।</p>":
-
-snap.docs.map(d=>{
-
-const p=d.data();
-const imageUrl=getAdminImageUrl(p.image);
-
-return `
-<div class="item">
-
-<div class="product-info">
-
-${
-imageUrl
-? `<img
-class="product-thumb"
-src="${esc(imageUrl)}"
-alt="${esc(p.name||"পণ্য")}"
-loading="lazy"
-onerror="this.onerror=null;this.style.display='none';">`
-: `<div class="product-thumb" style="display:grid;place-items:center;text-align:center;font-size:12px">ছবি নেই</div>`
+if(snap.empty){
+$("productsList").innerHTML="<p>এখনো কোনো পণ্য যোগ করা হয়নি।</p>";
+return;
 }
-
-<div>
-<strong>${esc(p.name)}</strong>
+$("productsList").innerHTML=snap.docs.map(d=>{
+const p=d.data(),imageUrl=getAdminImageUrl(p.image);
+return `<div class="item">
+<div class="product-info">
+${imageUrl?`<img class="product-thumb" src="${esc(imageUrl)}" alt="${esc(p.name||"পণ্য")}" loading="lazy" onerror="this.onerror=null;this.style.display='none';">`:`<div class="product-thumb">ছবি নেই</div>`}
+<div><strong>${esc(p.name)}</strong>
 <p class="price">${money(p.price)}</p>
 <p>ক্যাটাগরি: ${esc(p.category||"অন্যান্য")}</p>
-<p>স্টক: ${esc(p.stock??0)}</p>
-</div>
-
-</div>
-
-<div class="row">
-<button data-edit="${d.id}">এডিট</button>
-<button data-delete="${d.id}" style="background:#dc2626">মুছুন</button>
-</div>
-
-</div>
-`;
-
+<p>স্টক: ${esc(p.stock??0)}</p></div></div>
+<div class="row"><button data-edit="${d.id}">এডিট</button><button data-delete="${d.id}" style="background:#dc2626">মুছুন</button></div></div>`;
 }).join("");
 
-/* এডিট */
 $("productsList").querySelectorAll("[data-edit]").forEach(b=>{
-
 b.onclick=()=>{
-
 const d=snap.docs.find(x=>x.id===b.dataset.edit);
 if(!d)return;
-
 const p=d.data();
-
 $("productId").value=d.id;
 $("name").value=p.name||"";
 $("price").value=p.price??"";
@@ -325,53 +258,35 @@ $("stock").value=p.stock??0;
 $("category").value=p.category||"";
 $("image").value=p.image||"";
 $("description").value=p.description||"";
-
 $("productForm").scrollIntoView({behavior:"smooth"});
-
 };
-
 });
 
-/* ডিলিট */
 $("productsList").querySelectorAll("[data-delete]").forEach(b=>{
-
 b.onclick=async()=>{
-
 if(!confirm("এই পণ্যটি মুছে ফেলবেন?"))return;
-
 try{
-
 await deleteDoc(doc(db,"products",b.dataset.delete));
-
 msg("পণ্য মুছে ফেলা হয়েছে।");
-
 await loadProducts();
-
-}catch(err){
-msg("মুছতে সমস্যা: "+err.message,true);
-}
-
+}catch(err){msg("মুছতে সমস্যা: "+err.message,true);}
 };
-
 });
-
 }catch(err){
-
-$("productsList").textContent=
-"পণ্য লোড ব্যর্থ: "+err.message;
-
+$("productsList").textContent="পণ্য লোড ব্যর্থ: "+err.message;
+}
 }
 
+function clearForm(){
+$("productForm").reset();
+$("productId").value="";
 }
+$("clearForm").onclick=clearForm;
 
 $("productForm").onsubmit=async e=>{
-
 e.preventDefault();
-
 if(admin?.uid!==ADMIN_UID)return;
-
 const data={
-
 name:$("name").value.trim(),
 price:Number($("price").value),
 stock:Number($("stock").value),
@@ -380,86 +295,113 @@ image:$("image").value.trim(),
 description:$("description").value.trim(),
 active:true,
 updatedAt:serverTimestamp()
-
 };
-
 try{
-
 const id=$("productId").value;
-
 if(id){
-
 await updateDoc(doc(db,"products",id),data);
 msg("পণ্য আপডেট হয়েছে!");
-
 }else{
-
-await addDoc(collection(db,"products"),{
-...data,
-createdAt:serverTimestamp()
-});
-
+await addDoc(collection(db,"products"),{...data,createdAt:serverTimestamp()});
 msg("নতুন পণ্য যোগ হয়েছে!");
-
 }
-
 clearForm();
-
 await loadProducts();
-
-}catch(err){
-
-msg("সংরক্ষণ ব্যর্থ: "+err.message,true);
-
-}
-
+}catch(err){msg("সংরক্ষণ ব্যর্থ: "+err.message,true);}
 };
-
 $("reloadProducts").onclick=loadProducts;
 
-/* অর্ডার লোড */
-async function loadOrders(){
+// ==========================================
+// CUSTOMER MANAGEMENT
+// ==========================================
+const statusBn={
+Pending:"অনুমোদনের অপেক্ষায়",
+Approved:"অনুমোদিত",
+Cancelled:"বাতিল",
+Blocked:"ব্লক"
+};
 
+async function loadCustomers(){
 if(admin?.uid!==ADMIN_UID)return;
-
-$("ordersList").textContent="অর্ডার লোড হচ্ছে...";
-
+$("customersList").textContent="গ্রাহক লোড হচ্ছে...";
 try{
+const result=await backend("adminCustomers");
+if(!result.success)throw new Error(result.message||"গ্রাহক লোড ব্যর্থ");
 
-const snap=await getDocs(
-query(collection(db,"orders"),orderBy("createdAt","desc"))
-);
-
-if(snap.empty){
-
-$("ordersList").innerHTML="<p>কোনো অর্ডার নেই।</p>";
+const customers=result.customers||[];
+if(!customers.length){
+$("customersList").innerHTML="<p>এখনো কোনো গ্রাহক নিবন্ধন করেনি।</p>";
 return;
-
 }
 
+customers.reverse();
+
+$("customersList").innerHTML=customers.map(c=>{
+const status=c.status||"Pending";
+return `<div class="customer">
+<strong>${esc(c.name)}</strong>
+<p>📞 ${esc(c.phone)}</p>
+<p>📍 ${esc(c.address)}</p>
+<p>স্ট্যাটাস: <span class="badge status-${esc(status)}">${esc(statusBn[status]||status)}</span></p>
+<p class="small">নিবন্ধন: ${esc(c.createdAt||"")}</p>
+<div class="row">
+<button data-cstatus="${esc(c.customerId)}" data-value="Approved">Approve</button>
+<button data-cstatus="${esc(c.customerId)}" data-value="Cancelled" style="background:#64748b">Cancel</button>
+<button data-cstatus="${esc(c.customerId)}" data-value="Blocked" style="background:#dc2626">Block</button>
+<button data-cstatus="${esc(c.customerId)}" data-value="Pending" style="background:#d97706">Pending</button>
+</div>
+</div>`;
+}).join("");
+
+$("customersList").querySelectorAll("[data-cstatus]").forEach(b=>{
+b.onclick=async()=>{
+const id=b.dataset.cstatus;
+const status=b.dataset.value;
+const labels={Approved:"Approve",Cancelled:"Cancel",Blocked:"Block",Pending:"Pending"};
+if(!confirm("এই গ্রাহকের স্ট্যাটাস "+labels[status]+" করবেন?"))return;
+b.disabled=true;
+try{
+const r=await backend("adminStatus",{customerId:id,status});
+if(!r.success)throw new Error(r.message||"Status update failed");
+msg("গ্রাহকের স্ট্যাটাস পরিবর্তন হয়েছে: "+statusBn[status]);
+await loadCustomers();
+}catch(err){
+msg("গ্রাহকের স্ট্যাটাস পরিবর্তন ব্যর্থ: "+err.message,true);
+b.disabled=false;
+}
+};
+});
+
+}catch(err){
+$("customersList").textContent="গ্রাহক লোড ব্যর্থ: "+err.message;
+}
+}
+$("reloadCustomers").onclick=loadCustomers;
+
+// ==========================================
+// ORDERS
+// ==========================================
+async function loadOrders(){
+if(admin?.uid!==ADMIN_UID)return;
+$("ordersList").textContent="অর্ডার লোড হচ্ছে...";
+try{
+const snap=await getDocs(query(collection(db,"orders"),orderBy("createdAt","desc")));
+if(snap.empty){
+$("ordersList").innerHTML="<p>কোনো অর্ডার নেই।</p>";
+return;
+}
 $("ordersList").innerHTML=snap.docs.map(d=>{
-
-const o=d.data();
-const items=Array.isArray(o.items)?o.items:[];
-
-return `
-<div class="order">
-
+const o=d.data(),items=Array.isArray(o.items)?o.items:[];
+return `<div class="order">
 <strong>অর্ডার: ${esc(d.id)}</strong>
-
 <p><span class="badge">${esc(o.status||"নতুন")}</span></p>
 <p>👤 ${esc(o.customerName||"")}</p>
 <p>📞 ${esc(o.phone||"")}</p>
 <p>📍 ${esc(o.address||"")}</p>
-
 <p><b>পণ্য:</b></p>
-
-${items.map(i=>`<p>• ${esc(i.name)} — ${esc(i.quantity)} × ${money(i.price)}</p>`).join("")}
-
+${items.map(i=>`<p>• ${esc(i.name)} — ${esc(i.quantity??i.qty)} × ${money(i.price)}</p>`).join("")}
 <p><b>মোট: ${money(o.total)}</b></p>
-
 <label>অর্ডার স্ট্যাটাস</label>
-
 <select data-status="${d.id}">
 <option ${o.status==="নতুন"?"selected":""}>নতুন</option>
 <option ${o.status==="নিশ্চিত"?"selected":""}>নিশ্চিত</option>
@@ -468,78 +410,37 @@ ${items.map(i=>`<p>• ${esc(i.name)} — ${esc(i.quantity)} × ${money(i.price)
 <option ${o.status==="সম্পন্ন"?"selected":""}>সম্পন্ন</option>
 <option ${o.status==="বাতিল"?"selected":""}>বাতিল</option>
 </select>
-
 <button data-save="${d.id}">স্ট্যাটাস সংরক্ষণ</button>
 <button data-delorder="${d.id}" style="background:#dc2626">অর্ডার মুছুন</button>
-
-</div>
-`;
-
+</div>`;
 }).join("");
 
-/* স্ট্যাটাস সংরক্ষণ */
 $("ordersList").querySelectorAll("[data-save]").forEach(b=>{
-
 b.onclick=async()=>{
-
 const id=b.dataset.save;
 const status=$("ordersList").querySelector('[data-status="'+id+'"]').value;
-
 try{
-
-await updateDoc(doc(db,"orders",id),{
-status,
-updatedAt:serverTimestamp()
-});
-
+await updateDoc(doc(db,"orders",id),{status,updatedAt:serverTimestamp()});
 msg("অর্ডারের স্ট্যাটাস আপডেট হয়েছে।");
-
-}catch(err){
-
-msg("স্ট্যাটাস পরিবর্তন ব্যর্থ: "+err.message,true);
-
-}
-
+}catch(err){msg("স্ট্যাটাস পরিবর্তন ব্যর্থ: "+err.message,true);}
 };
-
 });
 
-/* অর্ডার ডিলিট */
 $("ordersList").querySelectorAll("[data-delorder]").forEach(b=>{
-
 b.onclick=async()=>{
-
 if(!confirm("অর্ডারটি স্থায়ীভাবে মুছবেন?"))return;
-
 try{
-
 await deleteDoc(doc(db,"orders",b.dataset.delorder));
-
 msg("অর্ডার মুছে ফেলা হয়েছে।");
-
 await loadOrders();
-
-}catch(err){
-
-msg("অর্ডার মুছতে সমস্যা: "+err.message,true);
-
-}
-
+}catch(err){msg("অর্ডার মুছতে সমস্যা: "+err.message,true);}
 };
-
 });
-
 }catch(err){
-
-$("ordersList").textContent=
-"অর্ডার লোড ব্যর্থ: "+err.message;
-
+$("ordersList").textContent="অর্ডার লোড ব্যর্থ: "+err.message;
 }
-
 }
-
 $("reloadOrders").onclick=loadOrders;
-
 </script>
 </body>
 </html>
