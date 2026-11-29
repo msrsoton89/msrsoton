@@ -27,8 +27,9 @@ main{max-width:1100px;margin:auto;padding:15px}
 .categories button.active{background:#101827;color:white}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .card{background:white;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden}
-.photo{height:170px;background:#edf0f5;display:grid;place-items:center;color:#777}
+.photo{height:170px;background:#edf0f5;display:grid;place-items:center;color:#777;overflow:hidden}
 .photo img{width:100%;height:100%;object-fit:cover}
+.no-photo{font-size:14px;color:#777;padding:10px;text-align:center}
 .info{padding:12px}
 .name{font-weight:bold;font-size:17px}
 .price{font-size:19px;color:#2455a4;font-weight:bold;margin:8px 0}
@@ -54,6 +55,7 @@ footer{text-align:center;padding:24px;color:#777}
 </head>
 
 <body>
+
 <header>
 <div class="nav">
 <div class="logo">msrs<span>.</span></div>
@@ -98,7 +100,9 @@ footer{text-align:center;padding:24px;color:#777}
 </div>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
 getFirestore,
@@ -133,7 +137,56 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
 ">":"&gt;",
 '"':"&quot;",
 "'":"&#39;"
-}[c]));
+}[c])) ;
+
+/* Google Drive image URL converter */
+function getImageUrl(raw){
+if(!raw)return "";
+
+const url=String(raw).trim();
+
+/* Drive file/d/ID/view URL */
+const fileMatch=url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+
+/* Drive open?id=ID or uc?id=ID */
+const openMatch=url.match(/[?&]id=([^&]+)/);
+
+const id=fileMatch?.[1]||openMatch?.[1];
+
+if(id){
+return "https://drive.google.com/thumbnail?id="+
+encodeURIComponent(id)+"&sz=w1000";
+}
+
+return url;
+}
+
+/* Failed image fallback */
+function imageFallback(img){
+const original=img.dataset.original||"";
+const idMatch=original.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]+)/);
+
+if(idMatch){
+const id=idMatch[1];
+const fallback="https://drive.google.com/uc?export=view&id="+id;
+
+/* Second attempt */
+if(!img.dataset.fallbackUsed){
+img.dataset.fallbackUsed="1";
+img.src=fallback;
+return;
+}
+}
+
+/* If all attempts fail */
+img.onerror=null;
+img.style.display="none";
+
+const holder=img.parentElement;
+if(holder){
+holder.innerHTML='<span class="no-photo">ছবি দেখা যাচ্ছে না</span>';
+}
+}
 
 function saveCart(){
 localStorage.setItem("msrs_cart",JSON.stringify(cart));
@@ -198,11 +251,20 @@ const list=products.filter(p=>
 $("productCount").textContent=list.length+"টি পণ্য";
 
 $("products").innerHTML=list.length?
-list.map(p=>`
+list.map(p=>{
+const imageUrl=getImageUrl(p.image);
+
+return `
 <div class="card">
 <div class="photo">
-${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:"ছবি নেই"}
+${imageUrl?
+`<img src="${esc(imageUrl)}"
+alt="${esc(p.name)}"
+loading="lazy"
+data-original="${esc(p.image)}">`
+:'<span class="no-photo">ছবি নেই</span>'}
 </div>
+
 <div class="info">
 <div class="name">${esc(p.name)}</div>
 <div class="muted">${esc(p.category||"অন্যান্য")}</div>
@@ -218,8 +280,14 @@ ${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:"ছ
 
 </div>
 </div>
-`).join("")
+`;
+}).join("")
 :"<p>কোনো পণ্য পাওয়া যায়নি।</p>";
+
+/* Bind image error handler safely inside module */
+$("products").querySelectorAll(".photo img").forEach(img=>{
+img.onerror=()=>imageFallback(img);
+});
 
 $("products").querySelectorAll("[data-add]").forEach(b=>{
 b.onclick=()=>addCart(b.dataset.add);
@@ -382,6 +450,7 @@ $("year").textContent=new Date().getFullYear();
 
 saveCart();
 loadProducts();
+
 </script>
 </body>
 </html>
