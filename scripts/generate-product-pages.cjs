@@ -1,4 +1,3 @@
-// scripts/generate-product-pages.cjs
 
 const fs = require("fs");
 const path = require("path");
@@ -23,7 +22,7 @@ const db = getFirestore();
 const SITE_URL = "https://msrs.web.app";
 const OUTPUT_DIR = path.join(process.cwd(), "public", "product");
 
-// HTML Escape
+/* HTML Escape */
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;",
@@ -34,7 +33,7 @@ function escapeHtml(value) {
   }[ch]));
 }
 
-// Google Drive image URL converter
+/* Google Drive Image URL */
 function getImageUrl(raw) {
   const url = String(raw || "").trim();
 
@@ -45,11 +44,9 @@ function getImageUrl(raw) {
     url.match(/[?&]id=([^&]+)/);
 
   if (match && match[1]) {
-    const fileId = match[1];
-
     return (
       "https://drive.google.com/thumbnail?id=" +
-      encodeURIComponent(fileId) +
+      encodeURIComponent(match[1]) +
       "&sz=w1200"
     );
   }
@@ -57,7 +54,7 @@ function getImageUrl(raw) {
   return url;
 }
 
-// Price format
+/* Price */
 function money(value) {
   return "৳" + Number(value || 0).toLocaleString("en-US");
 }
@@ -86,7 +83,6 @@ async function main() {
       "MSRS অনলাইন শপ"
     );
 
-    // Convert image link
     const image = getImageUrl(product.image);
 
     const url =
@@ -127,7 +123,7 @@ async function main() {
 
 <link rel="canonical" href="${safeUrl}">
 
-<!-- Open Graph / Facebook / WhatsApp -->
+<!-- Facebook / WhatsApp Preview -->
 <meta property="og:type" content="product">
 <meta property="og:site_name" content="MSRS">
 <meta property="og:title" content="${safeTitle}">
@@ -141,7 +137,7 @@ async function main() {
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="1200">
 
-<!-- Twitter Card -->
+<!-- Twitter Preview -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${safeTitle}">
 <meta name="twitter:description" content="${safeDescription}">
@@ -252,6 +248,19 @@ MSRS-এ ফিরে যান
 </main>
 
 <script>
+
+// সাধারণ ভিজিটরকে দোকানের ওই পণ্যের কার্ডে পাঠাবে
+// Social bot-কে OG Meta পড়ার জন্য এই পেজেই থাকতে দেবে
+
+const isBot =
+/bot|crawler|spider|facebookexternalhit|whatsapp|preview|telegrambot/i
+.test(navigator.userAgent);
+
+if (!isBot) {
+  location.replace(
+    "${SITE_URL}/?product=${encodeURIComponent(product.id)}"
+  );
+}
 
 document.getElementById("share").addEventListener("click", async () => {
 
