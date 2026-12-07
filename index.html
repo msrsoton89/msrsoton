@@ -103,6 +103,7 @@ footer{text-align:center;color:var(--mute);padding:20px 0 40px;font-size:14px}
 <div class="sw"><input id="search" type="search" placeholder="পণ্য খুঁজুন…" aria-label="পণ্য খুঁজুন"></div>
 <button class="ib" id="themeBtn" aria-label="থিম বদলান">◐</button>
 <button class="ib" id="wishBtn" aria-label="পছন্দের তালিকা">♥<b id="wishCount" data-z="0"></b></button>
+<button class="ib" id="trackBtn" aria-label="অর্ডার ট্র্যাক">📦<span class="t">অর্ডার</span></button>
 <button class="ib" id="accountBtn" aria-label="গ্রাহক অ্যাকাউন্ট">👤<span class="t">গ্রাহক</span></button>
 <button class="ib" id="cartBtn" aria-label="কার্ট">🛒<b id="count" data-z="0">0</b></button>
 </div></header>
@@ -174,7 +175,7 @@ if(sharedProductId){["categories","heroBox","perks","newsBox"].forEach(i=>$(i).c
 else $("secTitle").textContent=activeCategory==="wish"?"আমার পছন্দের তালিকা":"সকল পণ্য";
 $("products").innerHTML=list.length?list.map(p=>{const st=Number(p.stock??0),old=Number(p.oldPrice||0),off=old>p.price?Math.round((1-p.price/old)*100):0;
 const badge=st<=0?'<span class="badge out">স্টক শেষ</span>':st<=5?`<span class="badge low">মাত্র ${st}টি বাকি</span>`:off?`<span class="badge">-${off}%</span>`:"";
-return `<article class="card"><div class="photo" data-quick="${esc(p.id)}">${thumb(p)}${badge}<button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button></div><div class="info"><div class="name">${esc(p.name)}</div><div class="muted" style="margin:0">${esc(p.category||"অন্যান্য")}</div><div class="price"><b>${money(p.price)}</b>${off?`<s>${money(old)}</s>`:""}</div><button class="btn" data-add="${esc(p.id)}" ${st<=0?"disabled":""}>${st<=0?"স্টক শেষ":"কার্টে যোগ করুন"}</button><button class="btn alt" data-detail="${esc(p.id)}">বিস্তারিত দেখুন</button></div></article>`}).join(""):`<div class="empty">${activeCategory==="wish"?"পছন্দের তালিকা খালি। পণ্যের ♥ চিহ্নে চাপ দিন।":"কোনো পণ্য পাওয়া যায়নি।"}</div>`;
+return `<article class="card"><div class="photo" data-quick="${esc(p.id)}">${thumb(p)}${badge}<button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button></div><div class="info"><div class="name">${esc(p.name)}</div><div class="muted" style="margin:0">${esc(p.category||"অন্যান্য")} · স্টক: ${st}টি</div><div class="price"><b>${money(p.price)}</b>${off?`<s>${money(old)}</s>`:""}</div><button class="btn" data-add="${esc(p.id)}" ${st<=0?"disabled":""}>${st<=0?"স্টক শেষ":"কার্টে যোগ করুন"}</button><button class="btn alt" data-detail="${esc(p.id)}">বিস্তারিত দেখুন</button></div></article>`}).join(""):`<div class="empty">${activeCategory==="wish"?"পছন্দের তালিকা খালি। পণ্যের ♥ চিহ্নে চাপ দিন।":"কোনো পণ্য পাওয়া যায়নি।"}</div>`;
 fixImgs($("products"))}
 $("products").addEventListener("click",e=>{const t=e.target.closest("[data-add],[data-detail],[data-wish],[data-quick]");if(!t)return;const d=t.dataset;
 if(d.wish!==undefined){const id=d.wish;wish=wish.includes(id)?wish.filter(x=>x!==id):[...wish,id];saveWish();renderProducts();return}
@@ -220,6 +221,14 @@ transaction.set(orderRef,{customerName:name,phone,address,items:verifiedItems,to
 wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();showModal("অর্ডার সফল",`<div style="text-align:center"><div style="font-size:56px">✅</div><p>আপনার অর্ডার গ্রহণ করা হয়েছে।</p><p class="muted" style="margin:0">অর্ডার আইডি: <b>${esc(orderRef.id)}</b></p><p>ধন্যবাদ msrs. থেকে কেনাকাটা করার জন্য।</p><button class="btn w" id="successClose">ঠিক আছে</button></div>`);$("successClose").onclick=()=>{closeModal();loadProducts()}}
 catch(err){btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";toast(err.message||"অর্ডার জমা হয়নি।");console.error("Order error:",err)}}}
 
+
+/* order tracking and protected admin dashboard */
+function trackOrder(){
+ showModal("অর্ডার ট্র্যাক করুন",`<form id="trackForm"><input name="orderId" placeholder="অর্ডার আইডি" required><input name="phone" placeholder="অর্ডারে দেওয়া মোবাইল নম্বর" inputmode="tel" required><button class="btn w">অবস্থা দেখুন</button></form><div id="trackResult"></div>`);
+ $("trackForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),out=$("trackResult");out.textContent="খোঁজা হচ্ছে...";
+ try{const r=await callCustomerApi("trackOrder",{orderId:String(fd.get("orderId")).trim(),phone:normalizeBDPhone(fd.get("phone"))});if(!r.success)throw new Error(r.message||"অর্ডার পাওয়া যায়নি");out.innerHTML=`<div class="news"><div><b>অর্ডার: ${esc(r.order.orderId)}</b><p>অবস্থা: <b>${esc(r.order.status)}</b></p><p>পেমেন্ট: ${esc(r.order.paymentStatus||"unpaid")}</p><p>মোট: ${money(r.order.total)}</p><p class="muted">${(r.order.items||[]).map(x=>esc(x.name)+" × "+x.quantity).join("<br>")}</p></div></div>`}
+ catch(err){out.textContent=err.message||"অর্ডার খুঁজে পাওয়া যায়নি।"}};
+}
 /* customer account */
 const customerStorageKey="msrs_customer_session";function getCustomerSession(){return rd(customerStorageKey,null)}
 async function callCustomerApi(action,payload={}){const resp=await fetch(CUSTOMER_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload})});return resp.json()}
@@ -237,6 +246,7 @@ try{const result=await callCustomerApi("login",{phone:normalizeBDPhone(fd.get("p
 
 /* wiring */
 $("accountBtn").onclick=customerAccount;$("cartBtn").onclick=showCart;
+$("trackBtn").onclick=trackOrder;
 $("wishBtn").onclick=()=>{activeCategory=activeCategory==="wish"?"all":"wish";renderCategories();renderProducts();$("shop").scrollIntoView()};
 $("search").oninput=()=>{if(activeCategory==="wish")activeCategory="all",renderCategories();renderProducts()};
 $("sort").onchange=e=>{sortBy=e.target.value;renderProducts()};
