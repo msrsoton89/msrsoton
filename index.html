@@ -134,7 +134,7 @@ footer{text-align:center;color:var(--mute);padding:20px 0 40px;font-size:14px}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,getDocs,serverTimestamp,runTransaction,doc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const CUSTOMER_API="https://script.google.com/macros/s/AKfycbwtbrwvnjJbEgmPDJtDjZIkJpawwLjihcJhPFDbytJkWGMtjWJSlpPEX4ID4mnpzMrEuQ/exec";
 const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomain:"msrs-59437.firebaseapp.com",projectId:"msrs-59437",storageBucket:"msrs-59437.firebasestorage.app",messagingSenderId:"1086790169916",appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"};
 const app=initializeApp(firebaseConfig),db=getFirestore(app),$=id=>document.getElementById(id);
@@ -198,26 +198,36 @@ L.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart.splice(+b.dat
 if($("checkout"))$("checkout").onclick=checkout;
 $("modal").classList.remove("on");openEl($("drawer"))}
 
-async function checkout(){if(!cart.length)return;const total=cart.reduce((n,x)=>n+x.price*x.qty,0),saved=rd("msrs_info",{}),ses=rd("msrs_customer_session",null);
-showModal("অর্ডারের তথ্য",`<form id="orderForm"><input name="name" placeholder="আপনার নাম" maxlength="100" required value="${esc(saved.name||ses?.name||"")}"><div class="phone-field"><span class="phone-prefix">+88</span><input name="phone" type="tel" placeholder="013XXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" required value="${esc(saved.phone||"")}"></div><textarea name="address" placeholder="সম্পূর্ণ ঠিকানা" maxlength="500" required>${esc(saved.address||"")}</textarea><p>মোট: <b>${money(total)}</b> · পেমেন্ট: ক্যাশ অন ডেলিভারি</p><button class="btn w">অর্ডার নিশ্চিত করুন</button></form>`);
-$("orderForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),name=String(fd.get("name")).trim(),rawPhone=String(fd.get("phone")).trim(),phone=normalizeBDPhone(rawPhone),address=String(fd.get("address")).trim();if(!name||!phone||!address)return;
-const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
-try{const quantities={};cart.forEach(item=>{const qty=Number(item.qty);if(!Number.isInteger(qty)||qty<1)throw new Error("কার্টে পণ্যের পরিমাণ সঠিক নয়।");quantities[item.id]=(quantities[item.id]||0)+qty});
-const productIds=Object.keys(quantities),productRefs=productIds.map(id=>doc(db,"products",id)),orderRef=doc(collection(db,"orders"));
-await runTransaction(db,async transaction=>{const productSnaps=[];for(const ref of productRefs)productSnaps.push(await transaction.get(ref));const verifiedItems=[];let verifiedTotal=0;
-for(let i=0;i<productSnaps.length;i++){const snap=productSnaps[i],id=productIds[i],qty=quantities[id];if(!snap.exists())throw new Error("একটি পণ্য আর পাওয়া যাচ্ছে না।");const p=snap.data(),stock=Number(p.stock||0);if(p.active===false)throw new Error((p.name||"পণ্য")+" বর্তমানে বিক্রির জন্য নেই।");if(stock<qty)throw new Error((p.name||"পণ্য")+" এর পর্যাপ্ত স্টক নেই। বর্তমানে স্টক: "+stock);const price=Number(p.price||0);if(!Number.isFinite(price)||price<0)throw new Error("পণ্যের দাম সঠিক নয়।");verifiedItems.push({productId:id,name:p.name||"",price,quantity:qty});verifiedTotal+=price*qty}
-for(let i=0;i<productSnaps.length;i++){const p=productSnaps[i].data(),id=productIds[i],qty=quantities[id];transaction.update(productRefs[i],{stock:Number(p.stock)-qty})}
-transaction.set(orderRef,{customerName:name,phone,address,items:verifiedItems,total:verifiedTotal,status:"নতুন",createdAt:serverTimestamp()})});
-wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();
-showModal("অর্ডার সফল",`<div style="text-align:center"><div style="font-size:56px">✅</div><p>আপনার অর্ডার গ্রহণ করা হয়েছে।</p><p class="muted" style="margin:0">অর্ডার আইডি: <b>${esc(orderRef.id)}</b></p><p>ধন্যবাদ msrs. থেকে কেনাকাটা করার জন্য।</p><button class="btn w" id="successClose">ঠিক আছে</button></div>`);$("successClose").onclick=()=>{closeModal();loadProducts()}}
-catch(err){btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";toast(err.message||"অর্ডার জমা হয়নি। স্টক অথবা Firebase Rules পরীক্ষা করুন।");console.error("Order error:",err)}}}
+async function checkout(){
+ if(!cart.length)return;
+ const ses=getCustomerSession();
+ if(!ses?.token){toast("শুধু অনুমোদিত গ্রাহক লগইন করে অর্ডার দিতে পারবেন।");customerAccount();return;}
+ try{
+  const check=await callCustomerApi("checkSession",{token:ses.token});
+  if(!check.success){localStorage.removeItem(customerStorageKey);toast(check.message||"আবার লগইন করুন।");customerAccount();return;}
+  const customer={...ses,...check.customer};wr(customerStorageKey,customer);
+  const total=cart.reduce((n,x)=>n+x.price*x.qty,0);
+  showModal("অর্ডারের তথ্য",`<p>অনুমোদিত গ্রাহক: <b>${esc(customer.name||"গ্রাহক")}</b></p><p class="muted">${esc(customer.phone||"")}</p><form id="orderForm"><textarea name="address" placeholder="সম্পূর্ণ ডেলিভারি ঠিকানা" maxlength="500" required>${esc(customer.address||"")}</textarea><p>মোট: <b>${money(total)}</b> · পেমেন্ট: ক্যাশ অন ডেলিভারি</p><button class="btn w">অর্ডার নিশ্চিত করুন</button></form>`);
+  $("orderForm").onsubmit=async e=>{e.preventDefault();const address=String(new FormData(e.target).get("address")||"").trim();if(!address)return;
+   const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
+   try{
+    const items=cart.map(x=>({id:String(x.id),qty:Number(x.qty)}));
+    const result=await callCustomerApi("createOrder",{token:customer.token,address,items});
+    if(!result.success)throw new Error(result.message||"অর্ডার জমা হয়নি।");
+    wr("msrs_info",{name:customer.name,phone:customer.phone,address});wr(customerStorageKey,{...customer,address});cart=[];saveCart();
+    showModal("অর্ডার সফল",`<div style="text-align:center"><div style="font-size:56px">✅</div><p>আপনার অর্ডার গ্রহণ করা হয়েছে।</p><p class="muted" style="margin:0">অর্ডার আইডি: <b>${esc(result.orderId||"")}</b></p><p>ধন্যবাদ msrs. থেকে কেনাকাটা করার জন্য।</p><button class="btn w" id="successClose">ঠিক আছে</button></div>`);
+    $("successClose").onclick=()=>{closeModal();loadProducts()};
+   }catch(err){btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";toast(err.message||"অর্ডার জমা হয়নি।");console.error("Order error:",err);}
+  };
+ }catch(err){toast("লগইন যাচাই করা যাচ্ছে না। ইন্টারনেট পরীক্ষা করুন।");console.error("Session check error:",err);}
+}
 
 /* customer account */
 const customerStorageKey="msrs_customer_session";function getCustomerSession(){return rd(customerStorageKey,null)}
 async function callCustomerApi(action,payload={}){const resp=await fetch(CUSTOMER_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload})});return resp.json()}
 function normalizeBDPhone(value){let n=String(value||"").replace(/\D/g,"");if(n.startsWith("880"))return "+"+n;if(n.startsWith("0")&&n.length===11)return "+88"+n;if(n.length===10&&n.startsWith("1"))return "+880"+n;return n.startsWith("+")?n:"+880"+n}
 function customerAccount(){const ses=getCustomerSession();
-if(ses?.token){showModal("গ্রাহক অ্যাকাউন্ট",`<p>স্বাগতম, <b>${esc(ses.name||"গ্রাহক")}</b></p><p class="muted">আপনার অ্যাকাউন্ট অনুমোদিত আছে।</p><button id="logoutCustomer" class="btn red w">লগআউট</button>`);$("logoutCustomer").onclick=()=>{try{localStorage.removeItem(customerStorageKey)}catch(e){}customerAccount()};return}
+if(ses?.token){showModal("গ্রাহক অ্যাকাউন্ট",`<p>স্বাগতম, <b>${esc(ses.name||"গ্রাহক")}</b></p><p class="muted">আপনার লগইন সেশন যাচাই করা হবে।</p><button id="verifyCustomer" class="btn w">অ্যাকাউন্ট যাচাই করুন</button><button id="logoutCustomer" class="btn red w" style="margin-top:8px">লগআউট</button>`);$("verifyCustomer").onclick=async()=>{const m=await callCustomerApi("checkSession",{token:ses.token});$("modalContent").insertAdjacentHTML("beforeend",`<p class="muted">${esc(m.message||"অ্যাকাউন্ট সক্রিয়")}</p>`)};$("logoutCustomer").onclick=()=>{try{localStorage.removeItem(customerStorageKey)}catch(e){}customerAccount()};return}
 showModal("গ্রাহক অ্যাকাউন্ট",`<div class="tabs"><button class="btn" id="registerTab">নিবন্ধন</button><button class="btn alt" id="loginTab">লগইন</button></div><div id="accountForm"></div><div id="accountMessage" class="muted"></div>`);renderSignup();$("registerTab").onclick=renderSignup;$("loginTab").onclick=renderCustomerLogin}
 const phoneField='<div class="phone-field"><span class="phone-prefix">+88</span><input name="phone" type="tel" placeholder="013XXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" required></div>';
 function renderSignup(){$("accountForm").innerHTML=`<form id="signupForm"><input name="name" placeholder="আপনার নাম" maxlength="100" required>${phoneField}<textarea name="address" placeholder="সম্পূর্ণ ঠিকানা" maxlength="500" required></textarea><input name="pin" type="password" inputmode="numeric" placeholder="৪ সংখ্যার PIN" maxlength="4" required><input name="pinConfirm" type="password" inputmode="numeric" placeholder="PIN আবার লিখুন" maxlength="4" required><button class="btn w">নিবন্ধন করুন</button></form>`;
@@ -225,7 +235,7 @@ $("signupForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.ta
 try{const result=await callCustomerApi("register",{name:fd.get("name"),phone:normalizeBDPhone(fd.get("phone")),address:fd.get("address"),pin});$("accountMessage").textContent=result.message||"";if(result.success){e.target.reset();renderCustomerLogin()}}catch(err){$("accountMessage").textContent="সংযোগ সমস্যা। আবার চেষ্টা করুন।";console.error(err)}finally{btn.disabled=false;btn.textContent="নিবন্ধন করুন"}}}
 function renderCustomerLogin(){$("accountForm").innerHTML=`<form id="customerLoginForm">${phoneField}<input name="pin" type="password" inputmode="numeric" placeholder="৪ সংখ্যার PIN" maxlength="4" required><button class="btn w">লগইন</button></form>`;
 $("customerLoginForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="লগইন হচ্ছে...";
-try{const result=await callCustomerApi("login",{phone:normalizeBDPhone(fd.get("phone")),pin:fd.get("pin")});$("accountMessage").textContent=result.message||"";if(result.success){wr(customerStorageKey,{token:result.token,customerId:result.customerId,name:result.name});customerAccount()}}catch(err){$("accountMessage").textContent="সংযোগ সমস্যা। আবার চেষ্টা করুন।";console.error(err)}finally{btn.disabled=false;btn.textContent="লগইন"}}}
+try{const result=await callCustomerApi("login",{phone:normalizeBDPhone(fd.get("phone")),pin:fd.get("pin")});$("accountMessage").textContent=result.message||"";if(result.success){wr(customerStorageKey,{token:result.token,customerId:result.customerId,name:result.name,phone:result.phone});customerAccount()}}catch(err){$("accountMessage").textContent="সংযোগ সমস্যা। আবার চেষ্টা করুন।";console.error(err)}finally{btn.disabled=false;btn.textContent="লগইন"}}}
 
 /* wiring */
 $("accountBtn").onclick=customerAccount;$("cartBtn").onclick=showCart;
