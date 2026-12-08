@@ -20,7 +20,7 @@ initializeApp({
 const db = getFirestore();
 
 const SITE_URL = "https://msrs.web.app";
-const OUTPUT_DIR = path.join(process.cwd(), "public", "product");
+const OUTPUT_DIR = path.join(process.cwd(), "public", "p");
 
 /* HTML Escape */
 function escapeHtml(value) {
@@ -87,7 +87,7 @@ async function main() {
 
     const url =
       SITE_URL +
-      "/product/" +
+      "/p/" +
       encodeURIComponent(product.id) +
       "/";
 
