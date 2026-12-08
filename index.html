@@ -231,6 +231,8 @@ header .sw input{background:var(--card)}
 .card .deal .offer{font-size:.68em}
 .card .sub,.card .min{height:17px;line-height:17px;overflow:hidden;white-space:nowrap}
 .card .actions .btn{height:30px;padding:0 2px;white-space:nowrap;overflow:hidden}
+
+.shared-product-highlight{outline:2px solid #0f766e;outline-offset:3px;transition:outline-color .3s ease}
 </style>
 </head>
 <body>
@@ -353,13 +355,13 @@ async function loadProducts(){
     });
     saveCart();renderCategories();renderProducts();
 
-    // শেয়ার লিংক থেকে এলে সরাসরি সেই পণ্যের বিস্তারিত খুলবে
-    const sharedProductId = new URLSearchParams(location.search).get("product");
+    // শেয়ার লিংক থেকে এলে স্বাভাবিক দোকান রেখেই নির্দিষ্ট পণ্যের কার্ডে নিয়ে যাবে
     if (sharedProductId) {
-      const sharedProduct = products.find(p => String(p.id) === String(sharedProductId));
-      if (sharedProduct) {
-        quickView(sharedProduct.id); // শিরোনামে পণ্যের নাম দেখাবে
-        history.replaceState({}, "", location.pathname);
+      const sharedCard = document.querySelector(`[data-product-card="${CSS.escape(sharedProductId)}"]`);
+      if (sharedCard) {
+        setTimeout(() => sharedCard.scrollIntoView({behavior:"smooth", block:"center"}), 250);
+        sharedCard.classList.add("shared-product-highlight");
+        setTimeout(() => sharedCard.classList.remove("shared-product-highlight"), 3500);
       } else {
         toast("শেয়ার করা পণ্যটি পাওয়া যায়নি।");
       }
@@ -396,25 +398,21 @@ document.fonts?.ready.then(fitCards);
 document.fonts?.addEventListener("loadingdone",fitCards);
 function renderProducts(){
   const term=$("search").value.toLowerCase().trim();
-  let list=products.filter(p=>
-    (!sharedProductId||p.id===sharedProductId)&&
-    (activeCategory==="all"||(activeCategory==="wish"?wish.includes(p.id):p.category===activeCategory))&&
-    (!$("inStock").checked||Number(p.stock??0)>=minOf(p))&&
-    (`${p.name||""} ${p.description||""} ${p.category||""}`).toLowerCase().includes(term)
-  );
+  let list=sharedProductId
+    ? products.filter(p=>String(p.id)===String(sharedProductId))
+    : products.filter(p=>
+        (activeCategory==="all"||(activeCategory==="wish"?wish.includes(p.id):p.category===activeCategory))&&
+        (!$("inStock").checked||Number(p.stock??0)>=minOf(p))&&
+        (`${p.name||""} ${p.description||""} ${p.category||""}`).toLowerCase().includes(term)
+      );
   if(sortBy==="lo")list.sort((a,b)=>a.price-b.price);
   else if(sortBy==="hi")list.sort((a,b)=>b.price-a.price);
   else if(sortBy==="az")list.sort((a,b)=>String(a.name).localeCompare(String(b.name),"bn"));
-  $("productCount").textContent=sharedProductId?"":list.length+"টি পণ্য";
-  if(sharedProductId){
-    $("navRow").classList.add("hidden");
-    $("sort").classList.add("hidden");
-    $("secTitle").textContent=list.length?(list[0].name||"পণ্য"):"পণ্যটি পাওয়া যায়নি";
-    $("refresh").textContent="সব পণ্য";$("refresh").onclick=()=>location.href="/";
-  }else{$("secTitle").textContent=activeCategory==="wish"?"আমার পছন্দের তালিকা":activeCategory==="all"?"সকল পণ্য":activeCategory}
+  $("productCount").textContent=list.length+"টি পণ্য";
+  $("secTitle").textContent=sharedProductId?(list[0]?.name||"পণ্য"):activeCategory==="wish"?"আমার পছন্দের তালিকা":activeCategory==="all"?"সকল পণ্য":activeCategory;
   $("products").innerHTML=list.length?list.map(p=>{
     const st=Number(p.stock??0),old=Number(p.oldPrice||0),offer=old>p.price,min=minOf(p),out=st<min;
-    return `<article class="card">
+    return `<article class="card" data-product-card="${esc(p.id)}">
       <div class="photo" data-quick="${esc(p.id)}">
         ${thumb(p)}
         <span class="remaining">অবশিষ্ট: ${bn(Math.max(0,st))} ${esc(unitOf(p))}</span>
