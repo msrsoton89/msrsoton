@@ -63,7 +63,6 @@ header{padding-top:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:20
 .sk{height:330px;border-radius:18px;background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .empty{grid-column:1/-1;text-align:center;padding:50px 0;color:var(--mute)}
-.news{margin:40px 0;padding:26px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 footer{text-align:center;color:var(--mute);padding:20px 0 40px;font-size:14px}
 .ov{position:fixed;inset:0;background:rgba(5,12,18,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
 .ov.on{opacity:1;pointer-events:auto}
@@ -123,7 +122,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 .chips{flex-basis:100%}
 }
 .bnav button{position:relative}.nc{min-width:18px;height:18px;border-radius:9px;background:var(--hot);color:#fff;font-size:11px;line-height:18px;padding:0 4px;font-style:normal}
-.nc:empty{display:none}.bnav .nc{position:absolute;top:2px;left:55%}
+.nc:empty,.nc[data-z="0"]{display:none}.bnav .nc{position:absolute;top:2px;left:55%}
 .ahead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.note.new{border-color:var(--brand);border-width:2px}.note small{display:block;color:var(--mute)}
 </style>
@@ -135,7 +134,6 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 <button class="ib" id="themeBtn" aria-label="থিম বদলান">◐</button>
 <button class="ib" id="wishBtn" aria-label="পছন্দের তালিকা">♥<b id="wishCount" data-z="0"></b></button>
 <button class="ib" id="accountBtn" aria-label="গ্রাহক অ্যাকাউন্ট">👤<span class="t">গ্রাহক</span><b class="nc" data-z="0"></b></button>
-<button class="ib" id="cartBtn" aria-label="কার্ট">🛒<b id="count" data-z="0">0</b></button>
 </div></header>
 
 <main class="wrap">
@@ -152,8 +150,6 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 <div class="muted" id="productCount"></div>
 <div class="grid" id="products"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
 </section>
-
-<section class="news" id="newsBox"><div><b>অফারের খবর সবার আগে পান</b><div class="muted" style="margin:0">আপনার ইমেইল দিন।</div></div><form id="nf" style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" required placeholder="আপনার ইমেইল" aria-label="ইমেইল" style="width:230px;margin:0"><button class="btn">সাবস্ক্রাইব</button></form></section>
 </main>
 <footer>© <span id="year"></span> msrs. All rights reserved. · msrs.web.app</footer>
 
@@ -163,7 +159,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 <div class="toast" id="toast" role="status"></div>
 <button class="fab hidden" id="topBtn" aria-label="উপরে যান">↑</button>
 <a class="fab wa hidden" id="waBtn" target="_blank" rel="noopener" aria-label="WhatsApp-এ যোগাযোগ">💬</a>
-<nav class="bnav"><button data-nav="home"><span>🏠</span>হোম</button><button data-nav="wishBtn"><span>♥</span>পছন্দ</button><button data-nav="cartBtn"><span>🛒</span>কার্ট</button><button data-nav="accountBtn"><span>👤</span>অ্যাকাউন্ট<b class="nc" data-z="0"></b></button></nav>
+<nav class="bnav"><button data-nav="home"><span>🏠</span>হোম</button><button data-nav="wishBtn"><span>♥</span>পছন্দ</button><button data-nav="cart"><span>🛒</span>কার্ট<b class="nc" id="count" data-z="0"></b></button><button data-nav="accountBtn"><span>👤</span>অ্যাকাউন্ট<b class="nc" data-z="0"></b></button></nav>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -256,7 +252,7 @@ document.addEventListener("keydown",e=>{
 function saveCart(){
   wr("msrs_cart",cart);
   const n=cart.reduce((s,x)=>s+x.qty,0);
-  $("count").textContent=n;
+  $("count").textContent=n||"";
   $("count").dataset.z=n;
 }
 
@@ -335,7 +331,7 @@ function renderProducts(){
     :list.length+"টি পণ্য";
 
   if(sharedProductId){
-    ["categories","heroBox","newsBox"].forEach(i=>$(i).classList.add("hidden"));
+    ["categories","heroBox"].forEach(i=>$(i).classList.add("hidden"));
     $("search").parentElement.classList.add("hidden");
     $("sort").classList.add("hidden");
     $("secTitle").textContent="শেয়ার করা পণ্য";
@@ -413,7 +409,7 @@ function quickView(id){
       ${esc(p.category||"অন্যান্য")} ·
       ${st>0?"স্টকে আছে ("+st+"টি)":"স্টক শেষ"}
     </div>
-    <p>${esc(p.description||"")}</p>
+    <p style="white-space:pre-wrap;line-height:1.7">${esc(p.description||"")}</p>
     <div class="price">
       <b>${money(p.price)}</b>
       ${old>p.price?`<s>${money(old)}</s>`:""}
@@ -906,7 +902,9 @@ const unread=()=>notes.filter(n=>n.at>rd("msrs_seen",0)).length;
 
 function paintBadge(){
   const n=unread();
-  document.querySelectorAll(".nc").forEach(e=>e.textContent=n?(n>9?"9+":n):"");
+  document.querySelectorAll(".nc").forEach(e=>{
+    e.textContent=n?(n>9?"9+":n):"";
+  });
 }
 
 function endSession(){
@@ -1085,7 +1083,6 @@ function renderCustomerLogin(){
 
 /* wiring */
 $("accountBtn").onclick=customerAccount;
-$("cartBtn").onclick=showCart;
 
 $("wishBtn").onclick=()=>{
   activeCategory=activeCategory==="wish"?"all":"wish";
@@ -1109,21 +1106,6 @@ $("sort").onchange=e=>{
 
 $("refresh").onclick=loadProducts;
 
-$("nf").onsubmit=async e=>{
-  e.preventDefault();
-  const f=e.target;
-
-  try{
-    const r=await callCustomerApi("subscribe",{
-      email:f.querySelector("input").value
-    });
-    toast(r.message);
-    if(r.success)f.reset();
-  }catch(x){
-    toast("সংযোগ সমস্যা।");
-  }
-};
-
 $("inStock").onchange=renderProducts;
 
 document.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
@@ -1135,6 +1117,8 @@ document.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
     renderCategories();
     renderProducts();
     scrollTo(0,0);
+  }else if(k==="cart"){
+    showCart();
   }else{
     $(k).click();
   }
