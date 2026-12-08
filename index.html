@@ -373,11 +373,12 @@ function renderProducts(){
   if(sortBy==="lo")list.sort((a,b)=>a.price-b.price);
   else if(sortBy==="hi")list.sort((a,b)=>b.price-a.price);
   else if(sortBy==="az")list.sort((a,b)=>String(a.name).localeCompare(String(b.name),"bn"));
-  $("productCount").textContent=sharedProductId?(list.length?"শেয়ার করা পণ্য":"পণ্যটি পাওয়া যায়নি"):list.length+"টি পণ্য";
+  $("productCount").textContent=sharedProductId?"":list.length+"টি পণ্য";
   if(sharedProductId){
     $("navRow").classList.add("hidden");
     $("sort").classList.add("hidden");
-    $("secTitle").textContent="শেয়ার করা পণ্য";$("refresh").textContent="সব পণ্য";$("refresh").onclick=()=>location.href="/";
+    $("secTitle").textContent=list.length?(list[0].name||"পণ্য"):"পণ্যটি পাওয়া যায়নি";
+    $("refresh").textContent="সব পণ্য";$("refresh").onclick=()=>location.href="/";
   }else{$("secTitle").textContent=activeCategory==="wish"?"আমার পছন্দের তালিকা":activeCategory==="all"?"সকল পণ্য":activeCategory}
   $("products").innerHTML=list.length?list.map(p=>{
     const st=Number(p.stock??0),old=Number(p.oldPrice||0),offer=old>p.price,min=minOf(p),out=st<min;
