@@ -200,6 +200,26 @@ header .sw input{background:var(--card)}
 .mtrack span{display:flex}
 .mtrack b{white-space:nowrap;padding:5px 24px;color:#fbf3dd;font-size:15px;font-weight:700}
 @keyframes motto{to{transform:translateX(-50%)}}
+/* ছোট ও গোছানো পণ্যের কার্ড (ছবির সাইজ অপরিবর্তিত) */
+.card .info{padding:8px 10px 10px;gap:2px;line-height:1.35}
+.card .name{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .wish{width:26px;height:26px;font-size:14px}
+.card .deal{column-gap:6px;row-gap:0}
+.card .deal b{font-size:16px;line-height:1.35}
+.card .old{font-size:12px}
+.card .offer{font-size:11px;padding:0 7px;line-height:1.6;margin-left:auto}
+.card .sub,.card .min{font-size:12px;line-height:1.35}
+.card .actions{gap:6px;padding-top:5px}
+.card .actions .btn{padding:6px 2px;font-size:12px;line-height:1.35;border-radius:9px}
+/* সব কার্ড একই মাপের: প্রতিটি লেখার ঘর নির্দিষ্ট, লেখা বেশি হলে ছোট হয় */
+.card{min-width:0}
+.card .name{display:block;height:40px;font-size:15px;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
+.card .deal{flex-wrap:nowrap;height:23px;overflow:hidden;white-space:nowrap;font-size:16px}
+.card .deal b{font-size:1em;line-height:23px}
+.card .deal .old{font-size:.75em}
+.card .deal .offer{font-size:.68em}
+.card .sub,.card .min{height:17px;line-height:17px;overflow:hidden;white-space:nowrap}
+.card .actions .btn{height:30px;padding:0 2px;white-space:nowrap;overflow:hidden}
 </style>
 </head>
 <body>
@@ -331,6 +351,17 @@ function showCategories(){
   fixImgs($("modalContent"));
   $("modalContent").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pickCategory(b.dataset.pick));
 }
+/* ঘরে না ধরলে লেখা ছোট করে, জায়গা থাকলে আবার স্বাভাবিক মাপে ফেরে */
+function fitCards(){
+  $("products").querySelectorAll("[data-fit]").forEach(el=>{
+    el.style.fontSize="";
+    let size=parseFloat(getComputedStyle(el).fontSize);
+    while(size>7&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1))el.style.fontSize=(size-=.5)+"px";
+  });
+}
+addEventListener("resize",fitCards);
+document.fonts?.ready.then(fitCards);
+document.fonts?.addEventListener("loadingdone",fitCards);
 function renderProducts(){
   const term=$("search").value.toLowerCase().trim();
   let list=products.filter(p=>
@@ -357,13 +388,11 @@ function renderProducts(){
       </div>
       <div class="info">
         <div class="name-row">
-          <div class="name">${esc(p.name)}</div>
+          <div class="name" data-fit>${esc(p.name)}</div>
           <button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button>
         </div>
-        ${offer?`<div class="old">${esc(priceText(old,p))}</div>`:""}
-        <div class="deal">${offer?'<span class="offer">অফার</span>':""}<b>${esc(priceText(p.price,p))}</b></div>
-        <div class="sub">${esc(p.category||"অন্যান্য")}</div>
-        ${p.minOrder?`<div class="min">সর্বনিম্ন অর্ডার: ${bn(min)} ${esc(unitOf(p))}</div>`:""}
+        <div class="deal" data-fit><b>${esc(priceText(p.price,p))}</b>${offer?`<s class="old">${money(old)}</s><span class="offer">অফার</span>`:""}</div>
+        <div class="min" data-fit>${p.minOrder?`সর্বনিম্ন অর্ডার: ${bn(min)} ${esc(unitOf(p))}`:""}</div>
         <div class="actions">
           <button class="btn alt" data-detail="${esc(p.id)}">বিস্তারিত দেখুন</button>
           <button class="btn" data-add="${esc(p.id)}" ${out?"disabled":""}>${out?"স্টক শেষ":"কার্টে যোগ"}</button>
@@ -372,6 +401,7 @@ function renderProducts(){
     </article>`;
   }).join(""):`<div class="empty">${activeCategory==="wish"?"পছন্দের তালিকা খালি। পণ্যের ♥ চিহ্নে চাপ দিন।":"কোনো পণ্য পাওয়া যায়নি।"}</div>`;
   fixImgs($("products"));
+  fitCards();
 }
 $("products").addEventListener("click",e=>{
   const t=e.target.closest("[data-add],[data-detail],[data-wish],[data-quick]");if(!t)return;
