@@ -352,6 +352,18 @@ async function loadProducts(){
       return p?{id:p.id,name:p.name,price:Number(p.price),image:p.image||"",qty:Number(x.qty)||1}:x;
     });
     saveCart();renderCategories();renderProducts();
+
+    // শেয়ার লিংক থেকে এলে সরাসরি সেই পণ্যের বিস্তারিত খুলবে
+    const sharedProductId = new URLSearchParams(location.search).get("product");
+    if (sharedProductId) {
+      const sharedProduct = products.find(p => String(p.id) === String(sharedProductId));
+      if (sharedProduct) {
+        quickView(sharedProduct.id); // শিরোনামে পণ্যের নাম দেখাবে
+        history.replaceState({}, "", location.pathname);
+      } else {
+        toast("শেয়ার করা পণ্যটি পাওয়া যায়নি।");
+      }
+    }
   }catch(e){
     $("products").innerHTML='<div class="empty">পণ্য লোড হয়নি। ইন্টারনেট ও Firebase সংযোগ পরীক্ষা করে রিফ্রেশ করুন।</div>';console.error(e);
   }
