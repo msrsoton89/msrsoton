@@ -22,6 +22,9 @@ const db = getFirestore();
 const SITE_URL = "https://msrs.web.app";
 const OUTPUT_DIR = path.join(process.cwd(), "public", "p");
 
+// Firestore-এ নম্বর সংরক্ষণের কাউন্টার
+const COUNTER_REF = db.collection("_system").doc("productShareNumber");
+
 /* HTML Escape */
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -59,20 +62,115 @@ function money(value) {
   return "৳" + Number(value || 0).toLocaleString("en-US");
 }
 
+/*
+  প্রতিটি পণ্যের জন্য স্থায়ী নম্বর তৈরি করবে।
+  আগে নম্বর থাকলে সেটি পরিবর্তন করবে না।
+*/
+async function assignShareNumbers(snapshot) {
+  const usedNumbers = new Map();
+  let highestNumber = 0;
+
+  // আগে থেকে থাকা নম্বরগুলো যাচাই
+  for (const doc of snapshot.docs) {
+    const value = Number(doc.data().shareNumber);
+
+    if (Number.isInteger(value) && value > 0) {
+      if (usedNumbers.has(value)) {
+        throw new Error(
+          "একই shareNumber একাধিক পণ্যে পাওয়া গেছে: " + value
+        );
+      }
+
+      usedNumbers.set(value, doc.id);
+      highestNumber = Math.max(highestNumber, value);
+    }
+  }
+
+  // কাউন্টারকে সর্বোচ্চ ব্যবহৃত নম্বরের সঙ্গে মিলিয়ে নেওয়া
+  await db.runTransaction(async transaction => {
+    const counterSnap = await transaction.get(COUNTER_REF);
+    const current = Number(counterSnap.data()?.lastNumber || 0);
+
+    transaction.set(
+      COUNTER_REF,
+      {
+        lastNumber: Math.max(current, highestNumber),
+        updatedAt: new Date()
+      },
+      { merge: true }
+    );
+  });
+
+  // যেসব পণ্যের নম্বর নেই, শুধু সেগুলোকে নতুন নম্বর দেওয়া
+  for (const doc of snapshot.docs) {
+    const productRef = db.collection("products").doc(doc.id);
+
+    await db.runTransaction(async transaction => {
+      const [productSnap, counterSnap] = await Promise.all([
+        transaction.get(productRef),
+        transaction.get(COUNTER_REF)
+      ]);
+
+      if (!productSnap.exists) return;
+
+      const existing = Number(productSnap.data().shareNumber);
+
+      if (Number.isInteger(existing) && existing > 0) {
+        return;
+      }
+
+      const lastNumber = Number(
+        counterSnap.data()?.lastNumber || 0
+      );
+
+      const nextNumber = lastNumber + 1;
+
+      transaction.set(
+        COUNTER_REF,
+        {
+          lastNumber: nextNumber,
+          updatedAt: new Date()
+        },
+        { merge: true }
+      );
+
+      transaction.update(productRef, {
+        shareNumber: nextNumber
+      });
+    });
+  }
+
+  console.log("পণ্যের স্থায়ী নম্বর সংরক্ষণ সম্পন্ন।");
+}
+
+/* Product Page তৈরি */
 async function main() {
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
   const snapshot = await db.collection("products").get();
 
+  // আগে সব পণ্যের স্থায়ী নম্বর নিশ্চিত করা
+  await assignShareNumbers(snapshot);
+
+  // নতুন নম্বরসহ পণ্যের তথ্য আবার নেওয়া
+  const updatedSnapshot = await db.collection("products").get();
+
   let count = 0;
 
-  for (const doc of snapshot.docs) {
+  for (const doc of updatedSnapshot.docs) {
     const product = {
       id: doc.id,
       ...doc.data()
     };
 
     if (product.active === false) continue;
+
+    const shareNumber = Number(product.shareNumber);
+
+    if (!Number.isInteger(shareNumber) || shareNumber < 1) {
+      console.warn("নম্বর পাওয়া যায়নি:", product.id);
+      continue;
+    }
 
     const title = String(product.name || "MSRS পণ্য");
     const price = money(product.price);
@@ -85,11 +183,8 @@ async function main() {
 
     const image = getImageUrl(product.image);
 
-    const url =
-      SITE_URL +
-      "/p/" +
-      encodeURIComponent(product.id) +
-      "/";
+    // এখন URL-এ Firestore ID নয়, নম্বর থাকবে
+    const url = SITE_URL + "/p/" + shareNumber + "/";
 
     const safeTitle = escapeHtml(title + " | MSRS");
 
@@ -102,13 +197,14 @@ async function main() {
     const safeName = escapeHtml(title);
     const safePrice = escapeHtml(price);
 
-    const folder = path.join(OUTPUT_DIR, product.id);
+    // ফোল্ডারের নামও হবে নম্বর
+    const folder = path.join(OUTPUT_DIR, String(shareNumber));
 
     fs.mkdirSync(folder, { recursive: true });
 
     const shareText = JSON.stringify(
       title + " — দাম " + price
-    );
+    ).replace(/</g, "\\u003c");
 
     const html = `<!doctype html>
 <html lang="bn">
@@ -249,8 +345,8 @@ MSRS-এ ফিরে যান
 
 <script>
 
-// সাধারণ ভিজিটরকে দোকানের ওই পণ্যের কার্ডে পাঠাবে
-// Social bot-কে OG Meta পড়ার জন্য এই পেজেই থাকতে দেবে
+// সাধারণ ভিজিটরকে সঠিক পণ্যের পেজে পাঠাবে
+// Facebook / WhatsApp bot এই পেজের OG তথ্য পড়বে
 
 const isBot =
 /bot|crawler|spider|facebookexternalhit|whatsapp|preview|telegrambot/i
@@ -311,7 +407,7 @@ document.getElementById("share").addEventListener("click", async () => {
     count++;
   }
 
-  console.log("Generated " + count + " product detail pages.");
+  console.log("Generated " + count + " numbered product pages.");
 }
 
 main().catch(error => {
