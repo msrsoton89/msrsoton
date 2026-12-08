@@ -55,7 +55,9 @@ header{padding-top:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:20
 
 /* পণ্যের কার্ড */
 .remaining{position:absolute;top:10px;right:10px;padding:3px 12px;border-radius:999px;background:rgba(24,34,72,.92);color:#fff;font-size:13px;font-weight:700;line-height:1.5;z-index:2;pointer-events:none;white-space:nowrap}
-.wish{position:absolute;top:10px;left:10px;z-index:3;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.88);font-size:17px;color:#777;display:grid;place-items:center;padding:0}
+.name-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.name-row .name{flex:1;min-width:0}
+.wish{flex:none;width:32px;height:32px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:17px;color:#777;display:grid;place-items:center;padding:0}
 .wish[aria-pressed=true]{color:#e11d48}
 .info{padding:14px 14px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .name{font-weight:700;font-size:17px;line-height:1.35;color:var(--navy)}
@@ -116,7 +118,7 @@ footer{text-align:center;color:var(--mute);padding:20px 0 40px;font-size:14px}
 .info{padding:10px 10px 12px}
 .actions{gap:6px}.actions .btn{font-size:12px;padding:8px 2px;border-radius:10px}
 .remaining{top:7px;right:7px;font-size:11px;padding:2px 8px}
-.wish{top:7px;left:7px;width:27px;height:27px;font-size:15px}
+.wish{width:28px;height:28px;font-size:15px}
 .ib span.t{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -289,11 +291,13 @@ function renderProducts(){
     return `<article class="card">
       <div class="photo" data-quick="${esc(p.id)}">
         ${thumb(p)}
-        <button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button>
         <span class="remaining">অবশিষ্ট: ${bn(Math.max(0,st))} ${esc(unitOf(p))}</span>
       </div>
       <div class="info">
-        <div class="name">${esc(p.name)}</div>
+        <div class="name-row">
+          <div class="name">${esc(p.name)}</div>
+          <button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button>
+        </div>
         ${offer?`<div class="old">${esc(priceText(old,p))}</div>`:""}
         <div class="deal">${offer?'<span class="offer">অফার</span>':""}<b>${esc(priceText(p.price,p))}</b></div>
         <div class="sub">${esc(p.category||"অন্যান্য")}</div>
