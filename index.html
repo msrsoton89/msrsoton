@@ -125,6 +125,10 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 .nc:empty,.nc[data-z="0"]{display:none}.bnav .nc{position:absolute;top:2px;left:55%}
 .ahead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.note.new{border-color:var(--brand);border-width:2px}.note small{display:block;color:var(--mute)}
+
+/* কার্টে ছবি যাওয়ার অ্যানিমেশন */
+.fly-item{position:fixed;z-index:1000;pointer-events:none;border-radius:14px;object-fit:cover;box-shadow:0 8px 25px rgba(0,0,0,.25);transition:all .65s cubic-bezier(.2,.75,.25,1)}
+@media(prefers-reduced-motion:reduce){.fly-item{display:none!important}}
 </style>
 </head>
 <body>
@@ -159,7 +163,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 <div class="toast" id="toast" role="status"></div>
 <button class="fab hidden" id="topBtn" aria-label="উপরে যান">↑</button>
 <a class="fab wa hidden" id="waBtn" target="_blank" rel="noopener" aria-label="WhatsApp-এ যোগাযোগ">💬</a>
-<nav class="bnav"><button data-nav="home"><span>🏠</span>হোম</button><button data-nav="wishBtn"><span>♥</span>পছন্দ</button><button data-nav="cart"><span>🛒</span>কার্ট<b class="nc" id="count" data-z="0"></b></button><button data-nav="accountBtn"><span>👤</span>অ্যাকাউন্ট<b class="nc" data-z="0"></b></button></nav>
+<nav class="bnav"><button data-nav="home"><span>🏠</span>হোম</button><button data-nav="wishBtn"><span>♥</span>পছন্দ</button><button data-nav="cart" id="cartNavBtn"><span>🛒</span>কার্ট<b class="nc" id="count" data-z="0"></b></button><button data-nav="accountBtn"><span>👤</span>অ্যাকাউন্ট<b class="nc" data-z="0"></b></button></nav>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -170,6 +174,7 @@ const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomai
 const app=initializeApp(firebaseConfig),db=getFirestore(app),$=id=>document.getElementById(id);
 
 let products=[],activeCategory="all",sortBy="new";
+let pendingCheckout=false;
 const sharedProductId=new URLSearchParams(location.search).get("product");
 
 const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")??d}catch(e){return d}};
@@ -213,7 +218,6 @@ function imageFallback(img){
 
 const fixImgs=root=>root.querySelectorAll("img[data-original]").forEach(i=>i.onerror=()=>imageFallback(i));
 
-/* কার্টে সর্বশেষ Firestore ছবির তথ্য ব্যবহার */
 const thumb=p=>{
   const current=products.find(x=>x.id===p.id)||p;
   const u=getImageUrl(current.image);
@@ -262,6 +266,39 @@ function saveWish(){
   $("wishCount").dataset.z=wish.length;
 }
 
+/* কার্ট আইকনে ছবি যাওয়ার অ্যানিমেশন */
+function flyToCart(source){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+
+  const target=$("cartNavBtn");
+  if(!source||!target)return;
+
+  const img=source.matches?.("img")?source:source.querySelector?.("img");
+  if(!img||!img.getBoundingClientRect().width)return;
+
+  const a=img.getBoundingClientRect();
+  const b=target.getBoundingClientRect();
+  const clone=img.cloneNode(true);
+
+  clone.className="fly-item";
+  clone.style.left=a.left+"px";
+  clone.style.top=a.top+"px";
+  clone.style.width=a.width+"px";
+  clone.style.height=a.height+"px";
+  document.body.appendChild(clone);
+
+  clone.getBoundingClientRect();
+
+  clone.style.left=(b.left+b.width/2-14)+"px";
+  clone.style.top=(b.top+b.height/2-14)+"px";
+  clone.style.width="28px";
+  clone.style.height="28px";
+  clone.style.opacity=".25";
+  clone.style.borderRadius="50%";
+
+  setTimeout(()=>clone.remove(),750);
+}
+
 /* products */
 async function loadProducts(){
   $("products").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>';
@@ -273,7 +310,6 @@ async function loadProducts(){
       .map(d=>({id:d.id,...d.data()}))
       .filter(p=>p.active!==false);
 
-    /* কার্টের পুরোনো নাম, দাম ও ছবি আপডেট */
     cart=cart.map(x=>{
       const p=products.find(p=>p.id===x.id);
 
@@ -384,7 +420,9 @@ $("products").addEventListener("click",e=>{
     return;
   }
 
-  if(d.add!==undefined)addCart(d.add);
+  if(d.add!==undefined){
+    addCart(d.add,1,t.closest(".card")?.querySelector(".photo"));
+  }
   else if(d.detail!==undefined)quickView(d.detail);
   else if(d.quick!==undefined)quickView(d.quick);
 });
@@ -453,7 +491,9 @@ function quickView(id){
     b.onclick=()=>quickView(b.dataset.rel);
   });
 
-  M.querySelector("[data-q-add]").onclick=()=>addCart(id,q);
+  M.querySelector("[data-q-add]").onclick=()=>{
+    addCart(id,q,M.querySelector(".big img"));
+  };
 
   M.querySelector("[data-q-share]").onclick=async()=>{
     const shareNumber=Number(p.shareNumber);
@@ -485,7 +525,7 @@ function quickView(id){
 }
 
 /* cart */
-function addCart(id,n=1){
+function addCart(id,n=1,source=null){
   const p=products.find(x=>x.id===id);
   if(!p)return;
 
@@ -513,11 +553,11 @@ function addCart(id,n=1){
   }
 
   saveCart();
-  showCart();
+  flyToCart(source);
+  toast("কার্টে যোগ হয়েছে");
 }
 
 function showCart(){
-  /* সর্বশেষ Firestore তথ্য কার্টে ব্যবহার */
   cart=cart.map(x=>{
     const p=products.find(z=>z.id===x.id);
     return p?{
@@ -595,13 +635,23 @@ function showCart(){
 async function checkout(){
   if(!cart.length)return;
 
+  const ses=getCustomerSession();
+
+  /* অর্ডারের আগে লগইন বাধ্যতামূলক */
+  if(!ses?.token){
+    pendingCheckout=true;
+    closeModal();
+    customerAccount();
+    toast("অর্ডার করতে আগে লগইন করুন।");
+    return;
+  }
+
   const total=cart.reduce((n,x)=>n+x.price*x.qty,0),
-  saved=rd("msrs_info",{}),
-  ses=rd("msrs_customer_session",null);
+  saved=rd("msrs_info",{});
 
   showModal("অর্ডারের তথ্য",`
     <form id="orderForm">
-      <input name="name" placeholder="আপনার নাম" maxlength="100" required value="${esc(saved.name||ses?.name||"")}">
+      <input name="name" placeholder="আপনার নাম" maxlength="100" required value="${esc(ses.name||saved.name||"")}">
       <div class="phone-field">
         <span class="phone-prefix">+88</span>
         <input name="phone" type="tel" placeholder="013XXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" required value="${esc(saved.phone||"")}">
@@ -645,6 +695,13 @@ async function checkout(){
   $("orderForm").onsubmit=async e=>{
     e.preventDefault();
 
+    const currentSession=getCustomerSession();
+    if(!currentSession?.token){
+      toast("সেশন শেষ হয়েছে। আবার লগইন করুন।");
+      endSession();
+      return;
+    }
+
     const fd=new FormData(e.target),
     name=String(fd.get("name")).trim(),
     rawPhone=String(fd.get("phone")).trim(),
@@ -669,10 +726,15 @@ async function checkout(){
         if(!trxId)throw new Error("পেমেন্টের TrxID লিখুন।");
 
         const result=await callCustomerApi("createPaymentOrder",{
+          token:currentSession.token,
           name,phone,address,method,trxId,
           items:cart.map(x=>({id:x.id,qty:x.qty}))
         });
 
+        if(result.expired){
+          endSession();
+          throw new Error("লগইন সেশনের মেয়াদ শেষ। আবার লগইন করুন।");
+        }
         if(!result.success)throw new Error(result.message||"পেমেন্ট অর্ডার জমা হয়নি।");
 
         remember(result,phone);
@@ -695,10 +757,15 @@ async function checkout(){
       }
 
       const result=await callCustomerApi("createCodOrder",{
+        token:currentSession.token,
         name,phone,address,
         items:cart.map(x=>({id:x.id,qty:x.qty}))
       });
 
+      if(result.expired){
+        endSession();
+        throw new Error("লগইন সেশনের মেয়াদ শেষ। আবার লগইন করুন।");
+      }
       if(!result.success)throw new Error(result.message||"অর্ডার জমা হয়নি।");
 
       remember(result,phone);
@@ -727,15 +794,20 @@ async function checkout(){
       $("successClose").onclick=()=>{closeModal();loadProducts()};
 
     }catch(err){
-      btn.disabled=false;
-      btn.textContent="অর্ডার নিশ্চিত করুন";
+      if($("orderForm")){
+        const b=$("orderForm").querySelector("button");
+        if(b){
+          b.disabled=false;
+          b.textContent="অর্ডার নিশ্চিত করুন";
+        }
+      }
       toast(err.message||"অর্ডার জমা হয়নি।");
       console.error("Order error:",err);
     }
   };
 }
 
-/* order tracking and protected admin dashboard */
+/* অর্ডার ইতিহাস */
 function remember(r,phone){
   wr("msrs_orders",[
     {id:r.orderId,phone,total:r.total,at:Date.now()},
@@ -750,66 +822,62 @@ const timeline=s=>{
   return i<0?"":`<div class="steps">${["গৃহীত","প্রস্তুতি","কুরিয়ারে","ডেলিভারি"].map((t,k)=>`<div class="${k<=i?"done":""}">${t}</div>`).join("")}</div>`;
 };
 
-function renderTrack(box){
-  const hist=rd("msrs_orders",[]);
+/* লগইন করা গ্রাহকের নিজের অর্ডার */
+async function renderTrack(box){
+  const ses=getCustomerSession();
 
-  box.innerHTML=`
-    <form id="trackForm">
-      <input name="orderId" placeholder="অর্ডার আইডি" required>
-      <input name="phone" placeholder="অর্ডারে দেওয়া মোবাইল নম্বর" inputmode="tel" required>
-      <button class="btn w">অবস্থা দেখুন</button>
-    </form>
-    <div id="trackResult"></div>
-    ${hist.length?`
-      <p><b>এই ডিভাইসের সাম্প্রতিক অর্ডার</b></p>
-      ${hist.map((o,i)=>`
-        <button class="hist" data-h="${i}">
-          <span>${new Date(o.at).toLocaleDateString("bn-BD")} · …${esc(String(o.id).slice(-6))}</span>
-          <b>${money(o.total)}</b>
-        </button>
-      `).join("")}
-    `:""}
-  `;
+  if(!ses?.token){
+    box.innerHTML='<p class="muted">নিজের অর্ডার দেখতে লগইন করুন।</p>';
+    return;
+  }
 
-  box.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{
-    const o=hist[+b.dataset.h],f=$("trackForm");
-    f.orderId.value=o.id;
-    f.phone.value=o.phone;
-    f.requestSubmit();
-    $("modal").scrollTop=0;
-  });
+  box.innerHTML='<p class="muted">আপনার অর্ডারগুলো আনা হচ্ছে...</p>';
 
-  $("trackForm").onsubmit=async e=>{
-    e.preventDefault();
+  try{
+    const r=await callCustomerApi("myOrders",{token:ses.token});
 
-    const fd=new FormData(e.target),
-    out=$("trackResult");
-
-    out.textContent="খোঁজা হচ্ছে...";
-
-    try{
-      const r=await callCustomerApi("trackOrder",{
-        orderId:String(fd.get("orderId")).trim(),
-        phone:normalizeBDPhone(fd.get("phone"))
-      });
-
-      if(!r.success)throw new Error(r.message||"অর্ডার পাওয়া যায়নি");
-
-      out.innerHTML=`
-        ${timeline(r.order.status)}
-        <p>
-          অবস্থা: <b>${esc(r.order.status)}</b><br>
-          পেমেন্ট: ${esc(r.order.paymentStatus||"unpaid")}<br>
-          মোট: <b>${money(r.order.total)}</b>
-        </p>
-        <p class="muted">
-          ${(r.order.items||[]).map(x=>esc(x.name)+" × "+esc(x.quantity)).join("<br>")}
-        </p>
-      `;
-    }catch(err){
-      out.textContent=err.message||"অর্ডার খুঁজে পাওয়া যায়নি।";
+    if(r.expired){
+      endSession();
+      return;
     }
-  };
+    if(!r.success)throw new Error(r.message||"অর্ডার আনা যায়নি।");
+
+    const orders=r.orders||[];
+
+    if(!orders.length){
+      box.innerHTML='<p class="muted">আপনার কোনো অর্ডার পাওয়া যায়নি।</p>';
+      return;
+    }
+
+    box.innerHTML=orders.map((o,i)=>{
+      const orderId=o.orderId||o.id||"";
+      const status=o.status||"নতুন";
+      const items=o.items||[];
+
+      return `
+        <div class="note">
+          <div class="ahead">
+            <b>অর্ডার: ${esc(orderId)}</b>
+            <b>${money(o.total)}</b>
+          </div>
+          <p style="margin:5px 0">
+            অবস্থা: <b>${esc(status)}</b><br>
+            পেমেন্ট: ${esc(o.paymentStatus||"unpaid")}
+          </p>
+          ${timeline(status)}
+          <div class="muted">
+            ${items.map(x=>esc(x.name||x.productName||"পণ্য")+" × "+esc(x.quantity??x.qty??1)).join("<br>")}
+          </div>
+          <small>${o.createdAt?esc(new Date(o.createdAt).toLocaleString("bn-BD")):""}</small>
+        </div>
+      `;
+    }).join("");
+
+  }catch(err){
+    box.innerHTML=`<p class="muted">${esc(err.message||"অর্ডার আনা যায়নি।")}</p>
+    <button class="btn alt w" id="retryOrders">আবার চেষ্টা করুন</button>`;
+    $("retryOrders").onclick=()=>renderTrack(box);
+  }
 }
 
 /* customer account */
@@ -853,20 +921,19 @@ function customerAccount(){
     renderTrack($("accountBody"));
 
     $("logoutCustomer").onclick=()=>{
+      pendingCheckout=false;
       try{localStorage.removeItem(customerStorageKey)}catch(e){}
       notes=[];
       paintBadge();
-      loadNotes();
       customerAccount();
     };
   }else{
     showModal("গ্রাহক অ্যাকাউন্ট",`
-      <div class="muted">লগইন করুন বা অর্ডার খুঁজুন</div>
+      <div class="muted">লগইন করুন অথবা নতুন অ্যাকাউন্ট খুলুন</div>
       <div id="accountBody">
         <div class="tabs">
           <button class="btn" id="loginTab">লগইন</button>
           <button class="btn alt" id="registerTab">নিবন্ধন</button>
-          <button class="btn alt" id="trackTab">অর্ডার খুঁজুন</button>
         </div>
         <div id="accountForm"></div>
         <div id="accountMessage" class="muted"></div>
@@ -874,7 +941,7 @@ function customerAccount(){
     `);
 
     const tab=(id,fn)=>{
-      ["loginTab","registerTab","trackTab"].forEach(t=>{
+      ["loginTab","registerTab"].forEach(t=>{
         $(t).className="btn"+(t===id?"":" alt");
       });
       $("accountMessage").textContent="";
@@ -883,7 +950,6 @@ function customerAccount(){
 
     $("loginTab").onclick=()=>tab("loginTab",renderCustomerLogin);
     $("registerTab").onclick=()=>tab("registerTab",renderSignup);
-    $("trackTab").onclick=()=>tab("trackTab",()=>renderTrack($("accountForm")));
 
     renderCustomerLogin();
   }
@@ -911,10 +977,10 @@ function endSession(){
   try{localStorage.removeItem(customerStorageKey)}catch(e){}
   notes=[];
   paintBadge();
+  pendingCheckout=false;
 
-  if($("modal").classList.contains("on")&&$("logoutCustomer")){
+  if($("modal").classList.contains("on")){
     customerAccount();
-    $("accountMessage").textContent="আবার লগইন করুন।";
   }
 }
 
@@ -1068,15 +1134,23 @@ function renderCustomerLogin(){
           customerId:result.customerId,
           name:result.name
         });
-        customerAccount();
+
+        if(pendingCheckout){
+          pendingCheckout=false;
+          checkout();
+        }else{
+          customerAccount();
+        }
         return;
       }
     }catch(err){
       $("accountMessage").textContent="সংযোগ সমস্যা। আবার চেষ্টা করুন।";
       console.error(err);
     }finally{
-      btn.disabled=false;
-      btn.textContent="লগইন";
+      if(btn.isConnected){
+        btn.disabled=false;
+        btn.textContent="লগইন";
+      }
     }
   };
 }
