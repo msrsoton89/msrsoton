@@ -298,14 +298,8 @@ async function loadProducts(){
   }
 }
 function renderCategories(){
-  const cats=categoryList();
-  const chip=(c,label,pic)=>`<button class="chip${activeCategory===c?" active":""}" data-cat="${esc(c)}" aria-pressed="${activeCategory===c}"><span class="cpic">${pic}</span>${esc(label)}</button>`;
-  $("categories").innerHTML=chip("all","পণ্যের বিভাগসমূহ","🛍️")+cats.map(c=>{
-    const p=products.find(x=>x.category===c&&x.image);
-    return chip(c,c,p?thumb(p):"🏷️");
-  }).join("");
-  fixImgs($("categories"));
-  $("categories").querySelectorAll("button").forEach(b=>{b.onclick=()=>b.dataset.cat==="all"?showCategories():pickCategory(b.dataset.cat)});
+  $("categories").innerHTML='<button class="chip active" data-cat="all" aria-haspopup="dialog"><span class="cpic">🛍️</span>পণ্যের বিভাগসমূহ ▾</button>';
+  $("categories").querySelector("button").onclick=showCategories;
 }
 function pickCategory(c){activeCategory=c;closeModal();renderCategories();renderProducts();scrollTo(0,0)}
 function showCategories(){
