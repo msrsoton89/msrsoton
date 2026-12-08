@@ -7,9 +7,9 @@
 <title>msrs. অনলাইন শপ</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f7f8;--card:#fff;--ink:#12202b;--mute:#5d6b76;--line:#e1e7eb;--brand:#0f766e;--bi:#fff;--hot:#e11d48;--gold:#f5b324;--sh:0 1px 2px rgba(18,32,43,.06),0 8px 24px rgba(18,32,43,.06)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e161c;--card:#16222b;--ink:#eaf1f5;--mute:#9bacb8;--line:#25343f;--brand:#2dd4bf;--bi:#05201d;--hot:#fb7185}}
-:root[data-theme="dark"]{--bg:#0e161c;--card:#16222b;--ink:#eaf1f5;--mute:#9bacb8;--line:#25343f;--brand:#2dd4bf;--bi:#05201d;--hot:#fb7185}
+:root{--bg:#f5f7f8;--card:#fff;--ink:#12202b;--mute:#5d6b76;--line:#e1e7eb;--brand:#0f766e;--bi:#fff;--hot:#e11d48;--gold:#f5b324;--navy:#16204a;--maroon:#7a1233;--soft:#eef2fd;--off:#e6e9ef;--sh:0 1px 2px rgba(18,32,43,.06),0 8px 24px rgba(18,32,43,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e161c;--card:#16222b;--ink:#eaf1f5;--mute:#9bacb8;--line:#25343f;--brand:#2dd4bf;--bi:#05201d;--hot:#fb7185;--navy:#e8edff;--maroon:#fda4af;--soft:#1e2c45;--off:#25343f}}
+:root[data-theme="dark"]{--bg:#0e161c;--card:#16222b;--ink:#eaf1f5;--mute:#9bacb8;--line:#25343f;--brand:#2dd4bf;--bi:#05201d;--hot:#fb7185;--navy:#e8edff;--maroon:#fda4af;--soft:#1e2c45;--off:#25343f}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,"Noto Sans Bengali",sans-serif;line-height:1.55;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -47,47 +47,30 @@ header{padding-top:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:20
 .muted{color:var(--mute);font-size:14px;margin:6px 0 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--sh)}
-.photo{position:relative;height:220px;background:var(--bg);display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.photo{position:relative;aspect-ratio:1/1;background:var(--bg);display:grid;place-items:center;overflow:hidden;cursor:pointer}
 .photo img{width:100%;height:100%;object-fit:cover}
 .no-photo{font-size:14px;color:var(--mute);padding:10px;text-align:center}
 .badge{position:absolute;top:10px;left:10px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:8px;background:var(--hot);color:#fff;z-index:2}
 .badge.out{background:#475569}.badge.low{background:var(--gold);color:#2b1d00}
 
-/* স্টক: এক লাইনে, হালকা ব্যাকগ্রাউন্ড ও সুন্দর গোলাকার কোণা */
-.remaining{
-  position:absolute;
-  top:8px;
-  right:8px;
-  padding:3px 9px;
-  margin:0;
-  background:rgba(255,255,255,.84);
-  border:0;
-  border-radius:999px;
-  box-shadow:none;
-  color:#263238;
-  font-size:12px;
-  font-weight:800;
-  line-height:1.4;
-  z-index:2;
-  pointer-events:none;
-  white-space:nowrap;
-}
-.remaining.out{
-  background:rgba(255,255,255,.88);
-  color:#b91c1c;
-  border:0;
-  box-shadow:none;
-}
-
-.name-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.name-row .name{flex:1;min-width:0}
-.wish{position:static;flex:none;width:34px;height:34px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:19px;color:#777;display:grid;place-items:center;padding:0}
-.wish[aria-pressed=true]{color:var(--hot)}
-.info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
-.name{font-weight:600;font-size:16px;line-height:1.35}
+/* পণ্যের কার্ড */
+.remaining{position:absolute;top:10px;right:10px;padding:3px 12px;border-radius:999px;background:rgba(24,34,72,.92);color:#fff;font-size:13px;font-weight:700;line-height:1.5;z-index:2;pointer-events:none;white-space:nowrap}
+.wish{position:absolute;top:10px;left:10px;z-index:3;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.88);font-size:17px;color:#777;display:grid;place-items:center;padding:0}
+.wish[aria-pressed=true]{color:#e11d48}
+.info{padding:14px 14px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.name{font-weight:700;font-size:17px;line-height:1.35;color:var(--navy)}
+.old{color:var(--mute);font-size:15px;text-decoration:line-through;text-decoration-color:var(--hot);line-height:1.3}
+.deal{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
+.offer{background:var(--hot);color:#fff;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px}
+.deal b{font-size:20px;line-height:1.4;color:var(--navy)}
+.sub{color:var(--mute);font-size:15px}
+.min{color:var(--maroon);font-size:14px;font-weight:700}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:6px}
+.actions .btn{padding:9px 4px;font-size:14px;line-height:1.4}
+.actions .alt{background:var(--soft);color:var(--navy);border:1px solid var(--line)}
+.actions .btn:disabled{background:var(--off);color:var(--mute);opacity:.75}
 .price{display:flex;align-items:baseline;gap:8px;margin:auto 0 6px;padding-top:6px}
 .price b{font-size:20px;color:var(--brand)}.price s{color:var(--mute);font-size:14px}
-.info .btn{width:100%}.info .alt{margin-top:6px;padding:8px}
 .sk{height:330px;border-radius:18px;background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .empty{grid-column:1/-1;text-align:center;padding:50px 0;color:var(--mute)}
@@ -129,7 +112,11 @@ footer{text-align:center;color:var(--mute);padding:20px 0 40px;font-size:14px}
 .bar{flex-wrap:wrap}
 .sw{order:5;flex-basis:100%}
 .grid{grid-template-columns:repeat(2,1fr);gap:10px}
-.photo{height:170px}
+
+.info{padding:10px 10px 12px}
+.actions{gap:6px}.actions .btn{font-size:12px;padding:8px 2px;border-radius:10px}
+.remaining{top:7px;right:7px;font-size:11px;padding:2px 8px}
+.wish{top:7px;left:7px;width:27px;height:27px;font-size:15px}
 .ib span.t{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -215,6 +202,10 @@ const money=n=>"৳"+Number(n||0).toLocaleString("en-US");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WHATSAPP="";
 let tt;
+const bn=n=>Number(n||0).toLocaleString("bn-BD");
+const unitOf=p=>String(p?.unit||"টি").trim();
+const minOf=p=>Math.max(1,Number(p?.minOrder)||1);
+const priceText=(n,p)=>Number(n||0).toLocaleString("en-US")+" টাকা"+(p?.unit?" / "+unitOf(p):"");
 function toast(m){
   const t=$("toast");t.textContent=m;t.classList.add("on");
   clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2000);
@@ -281,7 +272,7 @@ function renderProducts(){
   let list=products.filter(p=>
     (!sharedProductId||p.id===sharedProductId)&&
     (activeCategory==="all"||(activeCategory==="wish"?wish.includes(p.id):p.category===activeCategory))&&
-    (!$("inStock").checked||Number(p.stock??0)>0)&&
+    (!$("inStock").checked||Number(p.stock??0)>=minOf(p))&&
     (`${p.name||""} ${p.description||""} ${p.category||""}`).toLowerCase().includes(term)
   );
   if(sortBy==="lo")list.sort((a,b)=>a.price-b.price);
@@ -294,23 +285,23 @@ function renderProducts(){
     $("secTitle").textContent="শেয়ার করা পণ্য";$("refresh").textContent="সব পণ্য";$("refresh").onclick=()=>location.href="/";
   }else{$("secTitle").textContent=activeCategory==="wish"?"আমার পছন্দের তালিকা":"সকল পণ্য"}
   $("products").innerHTML=list.length?list.map(p=>{
-    const st=Number(p.stock??0),old=Number(p.oldPrice||0),off=old>p.price?Math.round((1-p.price/old)*100):0;
-    const badge=off?`<span class="badge">-${off}%</span>`:"";
+    const st=Number(p.stock??0),old=Number(p.oldPrice||0),offer=old>p.price,min=minOf(p),out=st<min;
     return `<article class="card">
       <div class="photo" data-quick="${esc(p.id)}">
         ${thumb(p)}
-        ${badge}
-        <span class="remaining ${st<=0?"out":""}">${st>0?`অবশিষ্ট: ${st}টি`:"স্টক শেষ"}</span>
+        <button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button>
+        <span class="remaining">অবশিষ্ট: ${bn(Math.max(0,st))} ${esc(unitOf(p))}</span>
       </div>
       <div class="info">
-        <div class="name-row">
-          <div class="name">${esc(p.name)}</div>
-          <button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button>
+        <div class="name">${esc(p.name)}</div>
+        ${offer?`<div class="old">${esc(priceText(old,p))}</div>`:""}
+        <div class="deal">${offer?'<span class="offer">অফার</span>':""}<b>${esc(priceText(p.price,p))}</b></div>
+        <div class="sub">${esc(p.category||"অন্যান্য")}</div>
+        ${p.minOrder?`<div class="min">সর্বনিম্ন অর্ডার: ${bn(min)} ${esc(unitOf(p))}</div>`:""}
+        <div class="actions">
+          <button class="btn alt" data-detail="${esc(p.id)}">বিস্তারিত দেখুন</button>
+          <button class="btn" data-add="${esc(p.id)}" ${out?"disabled":""}>${out?"স্টক শেষ":"কার্টে যোগ"}</button>
         </div>
-        <div class="muted" style="margin:0">${esc(p.category||"অন্যান্য")}</div>
-        <div class="price"><b>${money(p.price)}</b>${off?`<s>${money(old)}</s>`:""}</div>
-        <button class="btn" data-add="${esc(p.id)}" ${st<=0?"disabled":""}>${st<=0?"স্টক শেষ":"কার্টে যোগ করুন"}</button>
-        <button class="btn alt" data-detail="${esc(p.id)}">বিস্তারিত দেখুন</button>
       </div>
     </article>`;
   }).join(""):`<div class="empty">${activeCategory==="wish"?"পছন্দের তালিকা খালি। পণ্যের ♥ চিহ্নে চাপ দিন।":"কোনো পণ্য পাওয়া যায়নি।"}</div>`;
@@ -320,26 +311,26 @@ $("products").addEventListener("click",e=>{
   const t=e.target.closest("[data-add],[data-detail],[data-wish],[data-quick]");if(!t)return;
   const d=t.dataset;
   if(d.wish!==undefined){const id=d.wish;wish=wish.includes(id)?wish.filter(x=>x!==id):[...wish,id];saveWish();renderProducts();return}
-  if(d.add!==undefined)addCart(d.add,1,t.closest(".card")?.querySelector(".photo"));
+  if(d.add!==undefined)addCart(d.add,minOf(products.find(x=>x.id===d.add)),t.closest(".card")?.querySelector(".photo"));
   else if(d.detail!==undefined)quickView(d.detail);
   else if(d.quick!==undefined)quickView(d.quick);
 });
 function quickView(id){
   const p=products.find(x=>x.id===id);if(!p)return;
-  const st=Number(p.stock??0),old=Number(p.oldPrice||0);let q=1;
+  const st=Number(p.stock??0),old=Number(p.oldPrice||0);const min=minOf(p);let q=min;
   const rel=products.filter(x=>x.id!==id&&x.category&&x.category===p.category).slice(0,6);
   showModal(p.name||"পণ্য",`
     <div class="big">${thumb(p)}</div>
-    <div class="muted" style="margin:0">${esc(p.category||"অন্যান্য")} · ${st>0?"স্টকে আছে ("+st+"টি)":"স্টক শেষ"}</div>
+    <div class="muted" style="margin:0">${esc(p.category||"অন্যান্য")} · ${st>=min?"স্টকে আছে ("+bn(st)+" "+esc(unitOf(p))+")":"স্টক শেষ"}${p.minOrder?" · সর্বনিম্ন অর্ডার: "+bn(min)+" "+esc(unitOf(p)):""}</div>
     <p style="white-space:pre-wrap;line-height:1.7">${esc(p.description||"")}</p>
     <div class="price"><b>${money(p.price)}</b>${old>p.price?`<s>${money(old)}</s>`:""}</div>
-    <div class="qrow">পরিমাণ<div class="qty"><button data-q="-1" aria-label="কমান">−</button><b id="qv">1</b><button data-q="1" aria-label="বাড়ান">+</button></div></div>
-    <button class="btn w" data-q-add ${st<=0?"disabled":""}>কার্টে যোগ করুন</button>
+    <div class="qrow">পরিমাণ<div class="qty"><button data-q="-1" aria-label="কমান">−</button><b id="qv">${min}</b><button data-q="1" aria-label="বাড়ান">+</button></div></div>
+    <button class="btn w" data-q-add ${st<min?"disabled":""}>কার্টে যোগ করুন</button>
     <button class="btn alt w" data-q-share style="margin-top:8px">শেয়ার করুন</button>
     ${rel.length?`<p><b>আরও দেখুন</b></p><div class="rel">${rel.map(x=>`<button data-rel="${esc(x.id)}"><div class="th">${thumb(x)}</div>${esc(x.name)}<br><b>${money(x.price)}</b></button>`).join("")}</div>`:""}
   `);
   const M=$("modalContent");$("modal").scrollTop=0;fixImgs(M);
-  M.querySelectorAll("[data-q]").forEach(b=>{b.onclick=()=>{q=Math.max(1,Math.min(st||1,q+Number(b.dataset.q)));$("qv").textContent=q}});
+  M.querySelectorAll("[data-q]").forEach(b=>{b.onclick=()=>{q=Math.max(min,Math.min(Math.max(st,min),q+Number(b.dataset.q)));$("qv").textContent=q}});
   M.querySelectorAll("[data-rel]").forEach(b=>{b.onclick=()=>quickView(b.dataset.rel)});
   M.querySelector("[data-q-add]").onclick=()=>addCart(id,q,M.querySelector(".big img"));
   M.querySelector("[data-q-share]").onclick=async()=>{
@@ -356,454 +347,24 @@ function quickView(id){
 function addCart(id,n=1,source=null){
   const p=products.find(x=>x.id===id);if(!p)return;
   const found=cart.find(x=>x.id===id),st=Number(p.stock??0);
+  n=Math.max(n,minOf(p)-(found?found.qty:0));
   if((found?found.qty:0)+n>st){toast("আর স্টক নেই");return}
   if(found){found.name=p.name;found.price=Number(p.price);found.image=p.image||"";found.qty+=n}
   else cart.push({id:p.id,name:p.name,price:Number(p.price),image:p.image||"",qty:n});
   saveCart();flyToCart(source);toast("কার্টে যোগ হয়েছে");
 }
 function showCart(){
-  cart=cart.map(x=>{const p=products.find(z=>z.id===x.id);return p?{...x,name:p.name,price:Number(p.price),image:p.image||""}:x});
+  cart=cart.map(x=>{const p=products.find(z=>z.id===x.id);return p?{...x,name:p.name,price:Number(p.price),image:p.image||"",qty:Math.max(x.qty,minOf(p))}:x});
   saveCart();
   const total=cart.reduce((n,x)=>n+x.price*x.qty,0);
   $("drawerTitle").textContent="কার্ট ("+cart.reduce((n,x)=>n+x.qty,0)+")";
   $("drawerList").innerHTML=cart.length?cart.map((x,i)=>`
-    <div class="row"><div class="th">${thumb(x)}</div><div class="grow"><b>${esc(x.name)}</b><small>${money(x.price)} × ${x.qty}</small></div>
+    <div class="row"><div class="th">${thumb(x)}</div><div class="grow"><b>${esc(x.name)}</b><small>${money(x.price)} × ${x.qty} ${esc(unitOf(products.find(p=>p.id===x.id)))}</small></div>
       <div class="qty"><button data-minus="${i}" aria-label="কমান">−</button><button data-plus="${i}" aria-label="বাড়ান">+</button><button data-remove="${i}" aria-label="সরান">×</button></div>
     </div>`).join(""):'<div class="empty" style="padding:60px 0">আপনার কার্ট খালি। পছন্দের পণ্য যোগ করুন।</div>';
   $("drawerFoot").innerHTML=cart.length?`<div class="l"><b>মোট</b><b>${money(total)}</b></div><button class="btn w" id="checkout">অর্ডার করুন</button>`:"";
   fixImgs($("drawerList"));const L=$("drawerList");
-  L.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.minus;cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1);saveCart();showCart()});
-  L.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.plus,p=products.find(x=>x.id===cart[i].id);if(p&&cart[i].qty+1>Number(p.stock??0)){toast("আর স্টক নেই");return}cart[i].qty++;saveCart();showCart()});
-  L.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);saveCart();showCart()});
-  if($("checkout"))$("checkout").onclick=checkout;
-  $("modal").classList.remove("on");openEl($("drawer"));
-}
-async function checkout(){
-  if(!cart.length)return;
-  const ses=getCustomerSession();
-  if(!ses?.token){pendingCheckout=true;closeModal();customerAccount();toast("অর্ডার করতে আগে লগইন করুন।");return}
-  const total=cart.reduce((n,x)=>n+x.price*x.qty,0),saved=rd("msrs_info",{});
-  showModal("অর্ডারের তথ্য",`
-    <form id="orderForm">
-      <input name="name" placeholder="আপনার নাম" maxlength="100" required value="${esc(ses.name||saved.name||"")}">
-      <div class="phone-field"><span class="phone-prefix">+88</span><input name="phone" type="tel" placeholder="013XXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" required value="${esc(saved.phone||"")}"></div>
-      <textarea name="address" placeholder="সম্পূর্ণ ঠিকানা" maxlength="500" required>${esc(saved.address||"")}</textarea>
-      <p><b>মোট: ${money(total)}</b></p>
-      <label>পেমেন্ট পদ্ধতি</label>
-      <select name="paymentMethod" id="paymentMethod" required>
-        <option value="cod">ক্যাশ অন ডেলিভারি</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ</option><option value="rocket">রকেট</option><option value="upay">উপায়</option><option value="qr">বাংলা QR (শিগগিরই)</option>
-      </select>
-      <div id="mobilePayInfo" class="hidden">
-        <p>নিচের নম্বরে <b>01324040828</b> নম্বরে Personal Send Money করুন।</p>
-        <p class="muted">একই নম্বর বিকাশ, নগদ, রকেট ও উপায়ে ব্যবহার করুন। টাকা পাঠানোর পর TrxID দিন।</p>
-        <input name="trxId" id="trxId" placeholder="TrxID লিখুন" maxlength="40" autocomplete="off">
-      </div>
-      <p class="muted" id="payNote">ডেলিভারির সময় টাকা পরিশোধ করুন।</p>
-      <button class="btn w">অর্ডার নিশ্চিত করুন</button>
-    </form>
-  `);
-  const methodEl=$("paymentMethod"),info=$("mobilePayInfo"),trxEl=$("trxId"),note=$("payNote");
-  methodEl.onchange=()=>{const online=["bkash","nagad","rocket","upay"].includes(methodEl.value);info.classList.toggle("hidden",!online);trxEl.required=online;note.textContent=methodEl.value==="qr"?"বাংলা QR ছবি অ্যাডমিন যোগ করলে এই পদ্ধতি চালু হবে।":""};
-  methodEl.onchange();
-  $("orderForm").onsubmit=async e=>{
-    e.preventDefault();
-    const currentSession=getCustomerSession();
-    if(!currentSession?.token){toast("সেশন শেষ হয়েছে। আবার লগইন করুন।");endSession();return}
-    const fd=new FormData(e.target),name=String(fd.get("name")).trim(),rawPhone=String(fd.get("phone")).trim(),phone=normalizeBDPhone(rawPhone),address=String(fd.get("address")).trim(),method=String(fd.get("paymentMethod"));
-    if(!name||!phone||!address)return;
-    if(method==="qr"){toast("বাংলা QR এখনো চালু হয়নি। অন্য পদ্ধতি বেছে নিন।");return}
-    const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
-    try{
-      if(["bkash","nagad","rocket","upay"].includes(method)){
-        const trxId=String(fd.get("trxId")||"").trim();if(!trxId)throw new Error("পেমেন্টের TrxID লিখুন।");
-        const result=await callCustomerApi("createPaymentOrder",{token:currentSession.token,name,phone,address,method,trxId,items:cart.map(x=>({id:x.id,qty:x.qty}))});
-        if(result.expired){endSession();throw new Error("লগইন সেশনের মেয়াদ শেষ। আবার লগইন করুন")}
-        if(!result.success)throw new Error(result.message||"পেমেন্ট অর্ডার জমা হয়নি।");
-        remember(result,phone);wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();
-        showModal("পেমেন্ট যাচাইয়ের অপেক্ষায়",`<div style="text-align:center"><div style="font-size:52px">🕒</div><p>${esc(result.message)}</p><p>অর্ডার আইডি: <b>${esc(result.orderId)}</b></p><p class="muted">TrxID: ${esc(trxId)}</p><button class="btn w" id="successClose">ঠিক আছে</button></div>`);
-        $("successClose").onclick=()=>{closeModal();loadProducts()};return;
-      }
-      const result=await callCustomerApi("createCodOrder",{token:currentSession.token,name,phone,address,items:cart.map(x=>({id:x.id,qty:x.qty}))});
-      if(result.expired){endSession();throw new Error("লগইন সেশনের মেয়াদ শেষ। আবার লগইন করুন")}
-      if(!result.success)throw new Error(result.message||"অর্ডার জমা হয়নি।");
-      remember(result,phone);wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();
-      showModal("অর্ডার সফল",`<div style="text-align:center"><div style="font-size:56px">✅</div><p>${esc(result.message)}</p><p class="muted" style="margin:0">অর্ডার আইডি: <b>${esc(result.orderId)}</b></p><p>মোট: <b>${money(result.total)}</b></p><button class="btn alt w" id="copyId" style="margin-bottom:8px">আইডি কপি করুন</button><button class="btn w" id="successClose">ঠিক আছে</button></div>`);
-      $("copyId").onclick=async()=>{try{await navigator.clipboard.writeText(result.orderId);toast("কপি হয়েছে")}catch(e){}};
-      $("successClose").onclick=()=>{closeModal();loadProducts()};
-    }catch(err){
-      if($("orderForm")){const b=$("orderForm").querySelector("button");if(b){b.disabled=false;b.textContent="অর্ডার নিশ্চিত করুন"}}
-      toast(err.message||"অর্ডার জমা হয়নি।");console.error("Order error:",err);
-    }
-  };
-}
-function remember(r,phone){wr("msrs_orders",[{id:r.orderId,phone,total:r.total,at:Date.now()},...rd("msrs_orders",[])].slice(0,10))}
-const STEPS=["নতুন","প্রস্তুত হচ্ছে","কুরিয়ারে দেওয়া হয়েছে","ডেলিভারি সম্পন্ন"];
-const timeline=s=>{const i=STEPS.indexOf(s);return i<0?"":`<div class="steps">${["গৃহীত","প্রস্তুতি","কুরিয়ারে","ডেলিভারি"].map((t,k)=>`<div class="${k<=i?"done":""}">${t}</div>`).join("")}</div>`};
-async function renderTrack(box){
-  const ses=getCustomerSession();
-  if(!ses?.token){box.innerHTML='<p class="muted">নিজের অর্ডার দেখতে লগইন করুন।</p>';return}
-  box.innerHTML='<p class="muted">আপনার অর্ডারগুলো আনা হচ্ছে...</p>';
-  try{
-    const r=await callCustomerApi("myOrders",{token:ses.token});
-    if(r.expired){endSession();return}
-    if(!r.success)throw new Error(r.message||"অর্ডার আনা যায়নি।");
-    const orders=r.orders||[];
-    if(!orders.length){box.innerHTML='<p class="muted">আপনার কোনো অর্ডার পাওয়া যায়নি।</p>';return}
-    box.innerHTML=orders.map(o=>{
-      const orderId=o.orderId||o.id||"",status=o.status||"নতুন",items=o.items||[];
-      return `<div class="note"><div class="ahead"><b>অর্ডার: ${esc(orderId)}</b><b>${money(o.total)}</b></div>
-        <p style="margin:5px 0">অবস্থা: <b>${esc(status)}</b><br>পেমেন্ট: ${esc(o.paymentStatus||"unpaid")}</p>
-        ${timeline(status)}
-        <div class="muted">${items.map(x=>esc(x.name||x.productName||"পণ্য")+" × "+esc(x.quantity??x.qty??1)).join("<br>")}</div>
-        <small>${o.createdAt?esc(new Date(o.createdAt).toLocaleString("bn-BD")):""}</small></div>`;
-    }).join("");
-  }catch(err){
-    box.innerHTML=`<p class="muted">${esc(err.message||"অর্ডার আনা যায়নি।")}</p><button class="btn alt w" id="retryOrders">আবার চেষ্টা করুন</button>`;
-    $("retryOrders").onclick=()=>renderTrack(box);
-  }
-}
-const customerStorageKey="msrs_customer_session";
-function getCustomerSession(){return rd(customerStorageKey,null)}
-async function callCustomerApi(action,payload={}){
-  const resp=await fetch(CUSTOMER_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload})});
-  return resp.json();
-}
-function normalizeBDPhone(value){
-  let n=String(value||"").replace(/\D/g,"");
-  if(n.startsWith("880"))return "+"+n;
-  if(n.startsWith("0")&&n.length===11)return "+88"+n;
-  if(n.length===10&&n.startsWith("1"))return "+880"+n;
-  return n.startsWith("+")?n:"+880"+n;
-}
-function customerAccount(){
-  const ses=getCustomerSession(),bell='<button class="ib" id="bellBtn" aria-label="নোটিফিকেশন">🔔<b class="nc"></b></button>';
-  if(ses?.token){
-    showModal("গ্রাহক অ্যাকাউন্ট",`<div class="ahead"><div>স্বাগতম, <b>${esc(ses.name||"গ্রাহক")}</b></div>${bell}</div><div id="accountBody"></div><button id="logoutCustomer" class="btn red w" style="margin-top:14px">লগআউট</button>`);
-    renderTrack($("accountBody"));
-    $("logoutCustomer").onclick=()=>{pendingCheckout=false;try{localStorage.removeItem(customerStorageKey)}catch(e){}notes=[];paintBadge();customerAccount()};
-  }else{
-    showModal("গ্রাহক অ্যাকাউন্ট",`<div class="muted">লগইন করুন অথবা নতুন অ্যাকাউন্ট খুলুন</div><div id="accountBody"><div class="tabs"><button class="btn" id="loginTab">লগইন</button><button class="btn alt" id="registerTab">নিবন্ধন</button></div><div id="accountForm"></div><div id="accountMessage" class="muted"></div></div>`);
-    const tab=(id,fn)=>{["loginTab","registerTab"].forEach(t=>{$(t).className="btn"+(t===id?"":" alt")});$("accountMessage").textContent="";fn()};
-    $("loginTab").onclick=()=>tab("loginTab",renderCustomerLogin);$("registerTab").onclick=()=>tab("registerTab",renderSignup);renderCustomerLogin();
-  }
-  if(ses?.token){$("bellBtn").onclick=showNotes;paintBadge();loadNotes()}
-}
-let notes=[];
-const unread=()=>notes.filter(n=>n.at>rd("msrs_seen",0)).length;
-function paintBadge(){const n=unread();document.querySelectorAll(".nc").forEach(e=>{e.textContent=n?(n>9?"9+":n):""})}
-function endSession(){try{localStorage.removeItem(customerStorageKey)}catch(e){}notes=[];paintBadge();pendingCheckout=false;if($("modal").classList.contains("on"))customerAccount()}
-async function loadNotes(){
-  const token=getCustomerSession()?.token;
-  if(!token){notes=[];paintBadge();return false}
-  try{
-    const r=await callCustomerApi("notifications",{token});
-    if(getCustomerSession()?.token!==token)return false;
-    if(r.expired){endSession();return false}
-    if(!r.success)return false;
-    notes=r.notifications||[];paintBadge();return true;
-  }catch(e){return false}
-}
-async function showNotes(){
-  const body=$("accountBody");body.innerHTML='<p class="muted">লোড হচ্ছে...</p>';$("logoutCustomer")?.classList.add("hidden");
-  const ok=await loadNotes();if(!body.isConnected)return;
-  const seen=rd("msrs_seen",0);
-  body.innerHTML=`<button class="btn alt" id="notesBack">← ফিরে যান</button>
-    ${!ok?'<p class="muted">নোটিফিকেশন আনা যায়নি। আবার চেষ্টা করুন।</p>':notes.length?notes.map(n=>`<div class="note${n.at>seen?" new":""}"><b>${esc(n.title)}</b><br>${esc(n.message)}<small>${new Date(n.at).toLocaleString("bn-BD")}</small></div>`).join(""):'<p class="muted">কোনো নোটিফিকেশন নেই।</p>'}`;
-  $("notesBack").onclick=customerAccount;
-  if(ok&&notes.length){wr("msrs_seen",Math.max(...notes.map(n=>n.at)));paintBadge()}
-}
-const phoneField=`<div class="phone-field"><span class="phone-prefix">+88</span><input name="phone" type="tel" placeholder="013XXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" required></div>`;
-function renderSignup(){
-  $("accountForm").innerHTML=`<form id="signupForm"><input name="name" placeholder="আপনার নাম" maxlength="100" required>${phoneField}<textarea name="address" placeholder="সম্পূর্ণ ঠিকানা" maxlength="500" required></textarea><input name="pin" type="password" inputmode="numeric" placeholder="৪ সংখ্যার PIN" maxlength="4" required><input name="pinConfirm" type="password" inputmode="numeric" placeholder="PIN আবার লিখুন" maxlength="4" required><button class="btn w">নিবন্ধন করুন</button></form>`;
-  $("signupForm").onsubmit=async e=>{
-    e.preventDefault();const fd=new FormData(e.target),pin=String(fd.get("pin")),pinConfirm=String(fd.get("pinConfirm"));
-    if(pin!==pinConfirm){$("accountMessage").textContent="দুই PIN মিলছে না";return}
-    const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="নিবন্ধন হচ্ছে...";
-    try{
-      const result=await callCustomerApi("register",{name:fd.get("name"),phone:normalizeBDPhone(fd.get("phone")),address:fd.get("address"),pin});
-      $("accountMessage").textContent=result.message||"";
-      if(result.success){e.target.reset();renderCustomerLogin()}
-    }catch(err){$("accountMessage").textContent="সংযোগ সমস্যা। আবার চেষ্টা করুন।";console.error(err)}
-    finally{btn.disabled=false;btn.textContent="নিবন্ধন করুন"}
-  };
-}
-function renderCustomerLogin(){
-  $("accountForm").innerHTML=`<form id="customerLoginForm">${phoneField}<input name="pin" type="password" inputmode="numeric" placeholder="৪ সংখ্যার PIN" maxlength="4" required><button class="btn w">লগইন</button></form>`;
-  $("customerLoginForm").onsubmit=async e=>{
-    e.preventDefault();const fd=new FormData(e.target),btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="লগইন হচ্ছে...";
-    try{
-      const result=await callCustomerApi("login",{phone:normalizeBDPhone(fd.get("phone")),pin:fd.get("pin")});
-      $("accountMessage").textContent=result.message||"";
-      if(result.success){
-        wr(customerStorageKey,{token:result.token,customerId:result.customerId,name:result.name});
-        if(pendingCheckout){pendingCheckout=false;checkout()}else customerAccount();
-        return;
-      }
-    }catch(err){$("accountMessage").textContent="সংযোগ সমস্যা। আবার চেষ্টা করুন।";console.error(err)}
-    finally{if(btn.isConnected){btn.disabled=false;btn.textContent="লগইন"}}
-  };
-}
-$("accountBtn").onclick=customerAccount;
-$("wishBtn").onclick=()=>{activeCategory=activeCategory==="wish"?"all":"wish";renderCategories();renderProducts();$("shop").scrollIntoView()};
-$("search").oninput=()=>{if(activeCategory==="wish"){activeCategory="all";renderCategories()}renderProducts()};
-$("sort").onchange=e=>{sortBy=e.target.value;renderProducts()};
-$("refresh").onclick=loadProducts;
-$("inStock").onchange=renderProducts;
-document.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
-  const k=b.dataset.nav;
-  if(k==="home"){closeModal();activeCategory="all";renderCategories();renderProducts();scrollTo(0,0)}
-  else if(k==="cart")showCart();
-  else $(k).click();
-});
-$("topBtn").onclick=()=>scrollTo(0,0);
-addEventListener("scroll",()=>$("topBtn").classList.toggle("hidden",scrollY<500),{passive:true});
-if(WHATSAPP){$("waBtn").href="https://wa.me/"+WHATSAPP;$("waBtn").classList.remove("hidden")}
-$("themeBtn").onclick=()=>{
-  const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
-  r.dataset.theme=dark?"light":"dark";
-  try{localStorage.setItem("msrs_theme",r.dataset.theme)}catch(e){}
-};
-try{const th=localStorage.getItem("msrs_theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
-$("year").textContent=new Date().getFullYear();
-saveCart();saveWish();loadProducts();loadNotes();
-</script>
-</body>
-</html>4px rgba(18,32,43,.14)}
-.photo img{transition:transform .35s}.card:hover .photo img{transform:scale(1.06)}
-.btn{transition:transform .1s,filter .15s}.btn:hover:not(:disabled){filter:brightness(1.07)}.btn:active:not(:disabled){transform:scale(.97)}
-.perks div{box-shadow:var(--sh)}
-.fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:var(--bi);box-shadow:var(--sh);font-size:20px;text-decoration:none}
-.wa{background:#15803d;color:#fff;bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-.bnav{display:none}
-.qrow{display:flex;gap:10px;align-items:center;margin:8px 0}.qrow .qty b{min-width:28px;text-align:center}
-.rel{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
-.rel button{flex:0 0 110px;text-align:left;font-size:13px}.rel .th{height:90px;border-radius:12px;background:var(--bg);overflow:hidden;display:grid;place-items:center}.rel img{width:100%;height:100%;object-fit:cover}
-.steps{display:flex;margin:14px 0;font-size:12px;text-align:center}
-.steps div{flex:1;color:var(--mute);border-top:4px solid var(--line);padding-top:6px}.steps div.done{color:var(--ink);border-color:var(--brand);font-weight:600}
-.hist{display:flex;justify-content:space-between;width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:left;gap:8px;font-size:14px}
-@media(max-width:720px){
-body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
-#wishBtn,#accountBtn{display:none}
-.bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.bnav button{padding:8px 0;font-size:12px;line-height:1.3}.bnav span{display:block;font-size:19px}
-.fab{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.wa{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
-.toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-.card:hover{transform:none}
-.chips{flex-basis:100%}
-}
-.bnav button{position:relative}.nc{min-width:18px;height:18px;border-radius:9px;background:var(--hot);color:#fff;font-size:11px;line-height:18px;padding:0 4px;font-style:normal}
-.nc:empty,.nc[data-z="0"]{display:none}.bnav .nc{position:absolute;top:2px;left:55%}
-.ahead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.note.new{border-color:var(--brand);border-width:2px}.note small{display:block;color:var(--mute)}
-.fly-item{position:fixed;z-index:1000;pointer-events:none;border-radius:14px;object-fit:cover;box-shadow:0 8px 25px rgba(0,0,0,.25);transition:all .65s cubic-bezier(.2,.75,.25,1)}
-@media(prefers-reduced-motion:reduce){.fly-item{display:none!important}}
-</style>
-</head>
-<body>
-<header><div class="bar">
-<a class="logo" href="/">msrs.<small>অনলাইন শপ</small></a>
-<div class="sw"><input id="search" type="search" placeholder="পণ্য খুঁজুন…" aria-label="পণ্য খুঁজুন"></div>
-<button class="ib" id="themeBtn" aria-label="থিম বদলান">◐</button>
-<button class="ib" id="wishBtn" aria-label="পছন্দের তালিকা">♥<b id="wishCount" data-z="0"></b></button>
-<button class="ib" id="accountBtn" aria-label="গ্রাহক অ্যাকাউন্ট">👤<span class="t">গ্রাহক</span><b class="nc" data-z="0"></b></button>
-</div></header>
-<main class="wrap">
-<section class="hero" id="heroBox">
-<div><h1>আপনার পছন্দের পণ্য<br>এখন এক জায়গায়</h1><p>স্বাগতম msrs. অনলাইন শপে। সেরা দামে আসল পণ্য, দ্রুত ডেলিভারি।</p><a href="#shop"><button class="btn">কেনাকাটা শুরু করুন</button></a></div>
-<div class="art" aria-hidden="true">🛍️</div>
-</section>
-<section id="shop">
-<div class="tools" id="toolsBox"><div class="chips" id="categories"><button class="chip active" data-cat="all">সব পণ্য</button></div>
-<select id="sort" aria-label="সাজান"><option value="new">নতুন</option><option value="lo">দাম: কম থেকে বেশি</option><option value="hi">দাম: বেশি থেকে কম</option><option value="az">নাম অনুযায়ী</option></select>
-<label class="chip"><input type="checkbox" id="inStock" style="width:auto;margin:0 6px 0 0">স্টকে আছে</label>
-<button class="btn alt" id="refresh">রিফ্রেশ</button></div>
-<h2 id="secTitle" style="margin:14px 0 0">সকল পণ্য</h2>
-<div class="muted" id="productCount"></div>
-<div class="grid" id="products"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
-</section>
-</main>
-<footer>© <span id="year"></span> msrs. All rights reserved. · msrs.web.app</footer>
-<div class="ov" id="ov"></div>
-<aside class="drawer" id="drawer" aria-label="কার্ট"><div class="dh"><span id="drawerTitle">কার্ট</span><button class="ib" id="drawerClose" aria-label="বন্ধ করুন">✕</button></div><div class="dl" id="drawerList"></div><div class="df" id="drawerFoot"></div></aside>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="mh"><h2 id="modalTitle"></h2><button class="ib" id="closeModal" aria-label="বন্ধ করুন">✕</button></div><div id="modalContent"></div></div>
-<div class="toast" id="toast" role="status"></div>
-<button class="fab hidden" id="topBtn" aria-label="উপরে যান">↑</button>
-<a class="fab wa hidden" id="waBtn" target="_blank" rel="noopener" aria-label="WhatsApp-এ যোগাযোগ">💬</a>
-<nav class="bnav"><button data-nav="home"><span>🏠</span>হোম</button><button data-nav="wishBtn"><span>♥</span>পছন্দ</button><button data-nav="cart" id="cartNavBtn"><span>🛒</span>কার্ট<b class="nc" id="count" data-z="0"></b></button><button data-nav="accountBtn"><span>👤</span>অ্যাকাউন্ট<b class="nc" data-z="0"></b></button></nav>
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const CUSTOMER_API="https://script.google.com/macros/s/AKfycbwtbrwvnjJbEgmPDJtDjZIkJpawwLjihcJhPFDbytJkWGMtjWJSlpPEX4ID4mnpzMrEuQ/exec";
-const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomain:"msrs-59437.firebaseapp.com",projectId:"msrs-59437",storageBucket:"msrs-59437.firebasestorage.app",messagingSenderId:"1086790169916",appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"};
-const app=initializeApp(firebaseConfig),db=getFirestore(app),$=id=>document.getElementById(id);
-let products=[],activeCategory="all",sortBy="new";
-let pendingCheckout=false;
-const sharedProductId=new URLSearchParams(location.search).get("product");
-const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")??d}catch(e){return d}};
-const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cart=rd("msrs_cart",[]),wish=rd("msrs_wish",[]);
-const money=n=>"৳"+Number(n||0).toLocaleString("en-US");
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const WHATSAPP="";
-let tt;
-function toast(m){
-  const t=$("toast");t.textContent=m;t.classList.add("on");
-  clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2000);
-}
-function getImageUrl(raw){
-  if(!raw)return "";
-  const url=String(raw).trim(),fileMatch=url.match(/drive\.google\.com\/file\/d\/([^/]+)/),openMatch=url.match(/[?&]id=([^&]+)/),id=fileMatch?.[1]||openMatch?.[1];
-  return id?"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1000":url;
-}
-function imageFallback(img){
-  const original=img.dataset.original||"",idMatch=original.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]+)/);
-  if(idMatch&&!img.dataset.fallbackUsed){img.dataset.fallbackUsed="1";img.src="https://drive.google.com/uc?export=view&id="+idMatch[1];return}
-  img.onerror=null;img.style.display="none";
-  if(img.parentElement)img.parentElement.innerHTML='<span class="no-photo">ছবি দেখা যাচ্ছে না</span>';
-}
-const fixImgs=root=>root.querySelectorAll("img[data-original]").forEach(i=>i.onerror=()=>imageFallback(i));
-const thumb=p=>{
-  const current=products.find(x=>x.id===p.id)||p,u=getImageUrl(current.image);
-  return u?`<img src="${esc(u)}" alt="${esc(current.name||p.name)}" loading="lazy" data-original="${esc(current.image)}">`:'<span class="no-photo">ছবি নেই</span>';
-};
-function openEl(el){$("ov").classList.add("on");el.classList.add("on")}
-function closeModal(){$("modal").classList.remove("on");$("drawer").classList.remove("on");$("ov").classList.remove("on")}
-function showModal(title,html){$("drawer").classList.remove("on");$("modalTitle").textContent=title;$("modalContent").innerHTML=html;openEl($("modal"))}
-$("closeModal").onclick=closeModal;$("drawerClose").onclick=closeModal;$("ov").onclick=closeModal;
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
-function saveCart(){
-  wr("msrs_cart",cart);
-  const n=cart.reduce((s,x)=>s+x.qty,0);
-  $("count").textContent=n||"";$("count").dataset.z=n;
-}
-function saveWish(){wr("msrs_wish",wish);$("wishCount").textContent=wish.length||"";$("wishCount").dataset.z=wish.length}
-/* কার্ট আইকনে ছবি যাওয়ার অ্যানিমেশন */
-function flyToCart(source){
-  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const target=$("cartNavBtn");if(!source||!target)return;
-  const img=source.matches?.("img")?source:source.querySelector?.("img");
-  if(!img||!img.getBoundingClientRect().width)return;
-  const a=img.getBoundingClientRect(),b=target.getBoundingClientRect(),clone=img.cloneNode(true);
-  clone.className="fly-item";clone.style.left=a.left+"px";clone.style.top=a.top+"px";clone.style.width=a.width+"px";clone.style.height=a.height+"px";document.body.appendChild(clone);
-  clone.getBoundingClientRect();clone.style.left=(b.left+b.width/2-14)+"px";clone.style.top=(b.top+b.height/2-14)+"px";clone.style.width="28px";clone.style.height="28px";clone.style.opacity=".25";clone.style.borderRadius="50%";
-  setTimeout(()=>clone.remove(),750);
-}
-async function loadProducts(){
-  $("products").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>';
-  try{
-    const snap=await getDocs(collection(db,"products"));
-    products=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.active!==false);
-    cart=cart.map(x=>{
-      const p=products.find(p=>p.id===x.id);
-      return p?{id:p.id,name:p.name,price:Number(p.price),image:p.image||"",qty:Number(x.qty)||1}:x;
-    });
-    saveCart();renderCategories();renderProducts();
-  }catch(e){
-    $("products").innerHTML='<div class="empty">পণ্য লোড হয়নি। ইন্টারনেট ও Firebase সংযোগ পরীক্ষা করে রিফ্রেশ করুন।</div>';console.error(e);
-  }
-}
-function renderCategories(){
-  const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
-  $("categories").innerHTML='<button class="chip'+(activeCategory==="all"?" active":"")+'" data-cat="all">সব পণ্য</button>'+cats.map(c=>'<button class="chip'+(activeCategory===c?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("");
-  $("categories").querySelectorAll("button").forEach(b=>{b.onclick=()=>{activeCategory=b.dataset.cat;renderCategories();renderProducts()}});
-}
-function renderProducts(){
-  const term=$("search").value.toLowerCase().trim();
-  let list=products.filter(p=>
-    (!sharedProductId||p.id===sharedProductId)&&
-    (activeCategory==="all"||(activeCategory==="wish"?wish.includes(p.id):p.category===activeCategory))&&
-    (!$("inStock").checked||Number(p.stock??0)>0)&&
-    (`${p.name||""} ${p.description||""} ${p.category||""}`).toLowerCase().includes(term)
-  );
-  if(sortBy==="lo")list.sort((a,b)=>a.price-b.price);
-  else if(sortBy==="hi")list.sort((a,b)=>b.price-a.price);
-  else if(sortBy==="az")list.sort((a,b)=>String(a.name).localeCompare(String(b.name),"bn"));
-  $("productCount").textContent=sharedProductId?(list.length?"শেয়ার করা পণ্য":"পণ্যটি পাওয়া যায়নি"):list.length+"টি পণ্য";
-  if(sharedProductId){
-    ["categories","heroBox"].forEach(i=>$(i).classList.add("hidden"));
-    $("search").parentElement.classList.add("hidden");$("sort").classList.add("hidden");
-    $("secTitle").textContent="শেয়ার করা পণ্য";$("refresh").textContent="সব পণ্য";$("refresh").onclick=()=>location.href="/";
-  }else{$("secTitle").textContent=activeCategory==="wish"?"আমার পছন্দের তালিকা":"সকল পণ্য"}
-  $("products").innerHTML=list.length?list.map(p=>{
-    const st=Number(p.stock??0),old=Number(p.oldPrice||0),off=old>p.price?Math.round((1-p.price/old)*100):0;
-    const badge=off?`<span class="badge">-${off}%</span>`:"";
-    return `<article class="card">
-      <div class="photo" data-quick="${esc(p.id)}">
-        ${thumb(p)}
-        ${badge}
-        <span class="remaining ${st<=0?"out":""}">${st>0?`অবশিষ্ট: ${st}টি`:"স্টক শেষ"}</span>
-      </div>
-      <div class="info">
-        <div class="name-row">
-          <div class="name">${esc(p.name)}</div>
-          <button class="wish" data-wish="${esc(p.id)}" aria-pressed="${wish.includes(p.id)}" aria-label="পছন্দের তালিকায় যোগ করুন">♥</button>
-        </div>
-        <div class="muted" style="margin:0">${esc(p.category||"অন্যান্য")}</div>
-        <div class="price"><b>${money(p.price)}</b>${off?`<s>${money(old)}</s>`:""}</div>
-        <button class="btn" data-add="${esc(p.id)}" ${st<=0?"disabled":""}>${st<=0?"স্টক শেষ":"কার্টে যোগ করুন"}</button>
-        <button class="btn alt" data-detail="${esc(p.id)}">বিস্তারিত দেখুন</button>
-      </div>
-    </article>`;
-  }).join(""):`<div class="empty">${activeCategory==="wish"?"পছন্দের তালিকা খালি। পণ্যের ♥ চিহ্নে চাপ দিন।":"কোনো পণ্য পাওয়া যায়নি।"}</div>`;
-  fixImgs($("products"));
-}
-$("products").addEventListener("click",e=>{
-  const t=e.target.closest("[data-add],[data-detail],[data-wish],[data-quick]");if(!t)return;
-  const d=t.dataset;
-  if(d.wish!==undefined){const id=d.wish;wish=wish.includes(id)?wish.filter(x=>x!==id):[...wish,id];saveWish();renderProducts();return}
-  if(d.add!==undefined)addCart(d.add,1,t.closest(".card")?.querySelector(".photo"));
-  else if(d.detail!==undefined)quickView(d.detail);
-  else if(d.quick!==undefined)quickView(d.quick);
-});
-function quickView(id){
-  const p=products.find(x=>x.id===id);if(!p)return;
-  const st=Number(p.stock??0),old=Number(p.oldPrice||0);let q=1;
-  const rel=products.filter(x=>x.id!==id&&x.category&&x.category===p.category).slice(0,6);
-  showModal(p.name||"পণ্য",`
-    <div class="big">${thumb(p)}</div>
-    <div class="muted" style="margin:0">${esc(p.category||"অন্যান্য")} · ${st>0?"স্টকে আছে ("+st+"টি)":"স্টক শেষ"}</div>
-    <p style="white-space:pre-wrap;line-height:1.7">${esc(p.description||"")}</p>
-    <div class="price"><b>${money(p.price)}</b>${old>p.price?`<s>${money(old)}</s>`:""}</div>
-    <div class="qrow">পরিমাণ<div class="qty"><button data-q="-1" aria-label="কমান">−</button><b id="qv">1</b><button data-q="1" aria-label="বাড়ান">+</button></div></div>
-    <button class="btn w" data-q-add ${st<=0?"disabled":""}>কার্টে যোগ করুন</button>
-    <button class="btn alt w" data-q-share style="margin-top:8px">শেয়ার করুন</button>
-    ${rel.length?`<p><b>আরও দেখুন</b></p><div class="rel">${rel.map(x=>`<button data-rel="${esc(x.id)}"><div class="th">${thumb(x)}</div>${esc(x.name)}<br><b>${money(x.price)}</b></button>`).join("")}</div>`:""}
-  `);
-  const M=$("modalContent");$("modal").scrollTop=0;fixImgs(M);
-  M.querySelectorAll("[data-q]").forEach(b=>{b.onclick=()=>{q=Math.max(1,Math.min(st||1,q+Number(b.dataset.q)));$("qv").textContent=q}});
-  M.querySelectorAll("[data-rel]").forEach(b=>{b.onclick=()=>quickView(b.dataset.rel)});
-  M.querySelector("[data-q-add]").onclick=()=>addCart(id,q,M.querySelector(".big img"));
-  M.querySelector("[data-q-share]").onclick=async()=>{
-    const shareNumber=Number(p.shareNumber);
-    if(!Number.isInteger(shareNumber)||shareNumber<1){toast("এই পণ্যের নম্বর তৈরি হয়নি। আগে পণ্য পেজ তৈরি করুন।");return}
-    const url=location.origin+"/p/"+shareNumber+"/";
-    try{
-      if(navigator.share)await navigator.share({title:p.name,text:p.name+" — দাম "+money(p.price),url});
-      else if(navigator.clipboard){await navigator.clipboard.writeText(url);toast("পণ্যের নম্বরযুক্ত লিংক কপি হয়েছে")}
-      else prompt("পণ্যের লিংক কপি করুন:",url);
-    }catch(e){if(e.name!=="AbortError")toast("শেয়ার করা যায়নি")}
-  };
-}
-function addCart(id,n=1,source=null){
-  const p=products.find(x=>x.id===id);if(!p)return;
-  const found=cart.find(x=>x.id===id),st=Number(p.stock??0);
-  if((found?found.qty:0)+n>st){toast("আর স্টক নেই");return}
-  if(found){found.name=p.name;found.price=Number(p.price);found.image=p.image||"";found.qty+=n}
-  else cart.push({id:p.id,name:p.name,price:Number(p.price),image:p.image||"",qty:n});
-  saveCart();flyToCart(source);toast("কার্টে যোগ হয়েছে");
-}
-function showCart(){
-  cart=cart.map(x=>{const p=products.find(z=>z.id===x.id);return p?{...x,name:p.name,price:Number(p.price),image:p.image||""}:x});
-  saveCart();
-  const total=cart.reduce((n,x)=>n+x.price*x.qty,0);
-  $("drawerTitle").textContent="কার্ট ("+cart.reduce((n,x)=>n+x.qty,0)+")";
-  $("drawerList").innerHTML=cart.length?cart.map((x,i)=>`
-    <div class="row"><div class="th">${thumb(x)}</div><div class="grow"><b>${esc(x.name)}</b><small>${money(x.price)} × ${x.qty}</small></div>
-      <div class="qty"><button data-minus="${i}" aria-label="কমান">−</button><button data-plus="${i}" aria-label="বাড়ান">+</button><button data-remove="${i}" aria-label="সরান">×</button></div>
-    </div>`).join(""):'<div class="empty" style="padding:60px 0">আপনার কার্ট খালি। পছন্দের পণ্য যোগ করুন।</div>';
-  $("drawerFoot").innerHTML=cart.length?`<div class="l"><b>মোট</b><b>${money(total)}</b></div><button class="btn w" id="checkout">অর্ডার করুন</button>`:"";
-  fixImgs($("drawerList"));const L=$("drawerList");
-  L.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.minus;cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1);saveCart();showCart()});
+  L.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.minus;cart[i].qty--;if(cart[i].qty<minOf(products.find(p=>p.id===cart[i].id)))cart.splice(i,1);saveCart();showCart()});
   L.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.plus,p=products.find(x=>x.id===cart[i].id);if(p&&cart[i].qty+1>Number(p.stock??0)){toast("আর স্টক নেই");return}cart[i].qty++;saveCart();showCart()});
   L.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);saveCart();showCart()});
   if($("checkout"))$("checkout").onclick=checkout;
