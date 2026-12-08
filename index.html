@@ -76,7 +76,7 @@ header{padding-top:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:20
 .sk{height:330px;border-radius:18px;background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .empty{grid-column:1/-1;text-align:center;padding:50px 0;color:var(--mute)}
-footer{text-align:center;color:var(--mute);padding:20px 0 40px;font-size:14px}
+footer{text-align:center;color:var(--mute);padding:20px 0 24px;font-size:13px}
 .ov{position:fixed;inset:0;background:rgba(5,12,18,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
 .ov.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--card);z-index:50;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -140,9 +140,10 @@ footer{text-align:center;color:var(--mute);padding:20px 0 40px;font-size:14px}
 .steps div{flex:1;color:var(--mute);border-top:4px solid var(--line);padding-top:6px}.steps div.done{color:var(--ink);border-color:var(--brand);font-weight:600}
 .hist{display:flex;justify-content:space-between;width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:left;gap:8px;font-size:14px}
 @media(max-width:720px){
-body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+footer{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 #wishBtn,#accountBtn{display:none}
-.bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:70;width:100%;margin:0;background:var(--card);border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom,0px);box-shadow:0 -4px 16px rgba(0,0,0,.10)}
 .bnav button{padding:8px 0;font-size:12px;line-height:1.3}.bnav span{display:block;font-size:19px}
 .fab{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.wa{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
@@ -167,8 +168,17 @@ header .sw input{background:var(--card)}
 .logo{margin:0;justify-self:center}
 .acts{display:flex;gap:8px;justify-self:end}
 .navrow{display:flex;align-items:center;gap:10px;max-width:1200px;margin:0 auto;padding:2px 12px 10px}
-.navrow .sw{order:0;flex:1}
-.navrow .sw input{margin:0;padding:8px 16px}
+.navrow .sw{order:0;flex:1;min-width:0}
+.navrow .sw input{margin:0;padding:8px 12px}
+.contact-menu{position:relative;flex:none}
+.contact-trigger{width:36px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink);cursor:pointer;list-style:none}
+.contact-trigger::-webkit-details-marker{display:none}
+.contact-trigger svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.contact-options{position:absolute;right:0;top:calc(100% + 7px);z-index:25;min-width:0;padding:7px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);display:flex;align-items:center;gap:7px}
+.contact-options a{width:42px;height:42px;display:grid;place-items:center;padding:0;border-radius:9px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.contact-options a svg{width:29px;height:29px;display:block}
+.contact-options a:hover{background:var(--bg)}
+.contact-options .call-icon{color:#16803d}.contact-options .wa-icon{color:#16a34a}
 .navrow .chips{flex:1;flex-basis:0;min-width:0;padding:2px;scrollbar-width:none}
 .navrow .chips::-webkit-scrollbar{display:none}
 .navrow .chip{display:flex;align-items:center;gap:7px;padding:4px 14px 4px 4px;font-size:14px;font-weight:600;color:#f4e7c3;background:rgba(255,255,255,.08);border:1px solid rgba(236,212,154,.3);transition:background .2s}
@@ -186,7 +196,8 @@ header .sw input{background:var(--card)}
 .navrow .chips{flex:none;overflow:visible;padding:0}
 .navrow .chip{height:34px;padding:0 12px;border-radius:9px;font-size:13px}
 .navrow .sw{order:0;flex:1;flex-basis:0;min-width:0}
-.navrow .sw input{height:34px;padding:0 12px;border-radius:9px;font-size:14px}
+.navrow .sw input{height:34px;padding:0 10px;border-radius:9px;font-size:13px}
+.contact-trigger{height:34px;width:36px}
 .tools{flex-wrap:nowrap;gap:8px}
 .tools select,.tools .chip,.tools .btn{height:34px;padding:0 10px;border-radius:9px;font-size:13px;white-space:nowrap}
 .tools select{flex:0 1 auto;min-width:0}
@@ -235,6 +246,15 @@ header .sw input{background:var(--card)}
 <div class="navrow" id="navRow">
 <div class="chips" id="categories"><button class="chip active" data-cat="all">পণ্যের বিভাগসমূহ ▾</button></div>
 <div class="sw"><input id="search" type="search" placeholder="🔍 পণ্য খুঁজুন…" aria-label="পণ্য খুঁজুন"></div>
+<details class="contact-menu">
+  <summary class="contact-trigger" aria-label="সাপোর্ট সেন্টার" title="সাপোর্ট সেন্টার">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-1a9 9 0 0 1 18 0v1"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 19a5 5 0 0 1-5 3h-1"/></svg>
+  </summary>
+  <div class="contact-options">
+    <a href="tel:+8801324040828" aria-label="মুঠোফোনে কল করুন" title="কল করুন"><svg class="call-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></a>
+    <a href="https://wa.me/8801324040828" target="_blank" rel="noopener" aria-label="WhatsApp-এ যোগাযোগ করুন" title="WhatsApp"><svg class="wa-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#25D366"/><path fill="#fff" d="M23.3 8.7A10.2 10.2 0 0 0 7.2 20.9L5.8 26l5.2-1.4a10.2 10.2 0 0 0 12.3-15.9ZM16 24a8.1 8.1 0 0 1-4.1-1.1l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1 1 16 24Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1s-.6.8-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-2-1.2 7.4 7.4 0 0 1-1.4-1.7c-.1-.2 0-.3.1-.4l.4-.5.3-.4c.1-.2 0-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3s-.9.9-.9 2.1.9 2.4 1 2.6a9.3 9.3 0 0 0 3.6 3.2c.5.2.9.4 1.2.5.5.2 1 .2 1.4.1.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.1-.3-.2-.5-.3Z"/></svg></a>
+  </div>
+</details>
 </div>
 <section id="shop">
 <div class="tools" id="toolsBox"><select id="sort" aria-label="সাজান"><option value="new">নতুন</option><option value="lo">দাম: কম থেকে বেশি</option><option value="hi">দাম: বেশি থেকে কম</option><option value="az">নাম অনুযায়ী</option></select>
@@ -245,7 +265,6 @@ header .sw input{background:var(--card)}
 <div class="grid" id="products"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
 </section>
 </main>
-<footer>© <span id="year"></span> msrs. All rights reserved. · msrs.web.app</footer>
 <div class="ov" id="ov"></div>
 <aside class="drawer" id="drawer" aria-label="কার্ট"><div class="dh"><span id="drawerTitle">কার্ট</span><button class="ib" id="drawerClose" aria-label="বন্ধ করুন">✕</button></div><div class="dl" id="drawerList"></div><div class="df" id="drawerFoot"></div></aside>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="mh"><h2 id="modalTitle"></h2><button class="ib" id="closeModal" aria-label="বন্ধ করুন">✕</button></div><div id="modalContent"></div></div>
@@ -253,6 +272,7 @@ header .sw input{background:var(--card)}
 <button class="fab hidden" id="topBtn" aria-label="উপরে যান">↑</button>
 <a class="fab wa hidden" id="waBtn" target="_blank" rel="noopener" aria-label="WhatsApp-এ যোগাযোগ">💬</a>
 <nav class="bnav"><button data-nav="home"><span>🏠</span>হোম</button><button data-nav="wishBtn"><span>♥</span>পছন্দ</button><button data-nav="cart" id="cartNavBtn"><span>🛒</span>কার্ট<b class="nc" id="count" data-z="0"></b></button><button data-nav="accountBtn"><span>👤</span>অ্যাকাউন্ট<b class="nc" data-z="0"></b></button></nav>
+<footer>© <span id="year"></span> msrs. All rights reserved. · msrs.web.app</footer>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -433,7 +453,7 @@ function quickView(id){
   M.querySelector("[data-q-share]").onclick=async()=>{
     const shareNumber=Number(p.shareNumber);
     if(!Number.isInteger(shareNumber)||shareNumber<1){toast("এই পণ্যের নম্বর তৈরি হয়নি। আগে পণ্য পেজ তৈরি করুন।");return}
-    const url=location.origin+"/p/"+shareNumber+"/";
+    const url="https://msrs.web.app/p/"+shareNumber+"/";
     try{
       if(navigator.share)await navigator.share({title:p.name,text:p.name+" — দাম "+money(p.price),url});
       else if(navigator.clipboard){await navigator.clipboard.writeText(url);toast("পণ্যের নম্বরযুক্ত লিংক কপি হয়েছে")}
