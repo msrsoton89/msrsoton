@@ -183,7 +183,15 @@ let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on"
 function getImageUrl(raw){if(!raw)return "";const url=String(raw).trim(),fileMatch=url.match(/drive\.google\.com\/file\/d\/([^/]+)/),openMatch=url.match(/[?&]id=([^&]+)/),id=fileMatch?.[1]||openMatch?.[1];return id?"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1000":url}
 function imageFallback(img){const original=img.dataset.original||"",idMatch=original.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]+)/);if(idMatch&&!img.dataset.fallbackUsed){img.dataset.fallbackUsed="1";img.src="https://drive.google.com/uc?export=view&id="+idMatch[1];return}img.onerror=null;img.style.display="none";if(img.parentElement)img.parentElement.innerHTML='<span class="no-photo">ছবি দেখা যাচ্ছে না</span>'}
 const fixImgs=root=>root.querySelectorAll("img[data-original]").forEach(i=>i.onerror=()=>imageFallback(i));
-const thumb=p=>{const u=getImageUrl(p.image);return u?`<img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy" data-original="${esc(p.image)}">`:'<span class="no-photo">ছবি নেই</span>'};
+
+/* FIX: কার্টের পুরোনো ছবির বদলে Firestore-এর সর্বশেষ ছবি ব্যবহার */
+const thumb=p=>{
+  const current=products.find(x=>x.id===p.id)||p;
+  const u=getImageUrl(current.image);
+  return u
+    ? `<img src="${esc(u)}" alt="${esc(current.name||p.name)}" loading="lazy" data-original="${esc(current.image)}">`
+    : '<span class="no-photo">ছবি নেই</span>';
+};
 
 /* overlays */
 function openEl(el){$("ov").classList.add("on");el.classList.add("on")}
@@ -196,7 +204,32 @@ function saveCart(){wr("msrs_cart",cart);const n=cart.reduce((s,x)=>s+x.qty,0);$
 function saveWish(){wr("msrs_wish",wish);$("wishCount").textContent=wish.length||"";$("wishCount").dataset.z=wish.length}
 
 /* products */
-async function loadProducts(){$("products").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>';try{const snap=await getDocs(collection(db,"products"));products=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.active!==false);renderCategories();renderProducts()}catch(e){$("products").innerHTML='<div class="empty">পণ্য লোড হয়নি। ইন্টারনেট ও Firebase সংযোগ পরীক্ষা করে রিফ্রেশ করুন।</div>';console.error(e)}}
+async function loadProducts(){
+  $("products").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+  try{
+    const snap=await getDocs(collection(db,"products"));
+    products=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.active!==false);
+
+    /* FIX: আগে থেকে কার্টে থাকা পণ্যের নাম, দাম ও ছবি হালনাগাদ */
+    cart=cart.map(x=>{
+      const p=products.find(p=>p.id===x.id);
+      return p?{
+        id:p.id,
+        name:p.name,
+        price:Number(p.price),
+        image:p.image||"",
+        qty:Number(x.qty)||1
+      }:x;
+    });
+    saveCart();
+
+    renderCategories();
+    renderProducts();
+  }catch(e){
+    $("products").innerHTML='<div class="empty">পণ্য লোড হয়নি। ইন্টারনেট ও Firebase সংযোগ পরীক্ষা করে রিফ্রেশ করুন।</div>';
+    console.error(e);
+  }
+}
 function renderCategories(){const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];$("categories").innerHTML='<button class="chip'+(activeCategory==="all"?" active":"")+'" data-cat="all">সব পণ্য</button>'+cats.map(c=>'<button class="chip'+(activeCategory===c?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("");$("categories").querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderCategories();renderProducts()})}
 function renderProducts(){
 const term=$("search").value.toLowerCase().trim();
@@ -222,36 +255,84 @@ M.querySelector("[data-q-add]").onclick=()=>addCart(id,q);
 M.querySelector("[data-q-share]").onclick=async()=>{const url=location.origin+"/p/"+encodeURIComponent(id)+"/";try{if(navigator.share)await navigator.share({title:p.name,text:p.name+" — দাম "+money(p.price),url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);toast("পণ্যের লিংক কপি হয়েছে")}else{prompt("পণ্যের লিংক কপি করুন:",url)}}catch(e){if(e.name!=="AbortError")toast("শেয়ার করা যায়নি")}}}
 
 /* cart */
-function addCart(id,n=1){const p=products.find(x=>x.id===id);if(!p)return;const found=cart.find(x=>x.id===id),st=Number(p.stock??0);if((found?found.qty:0)+n>st){toast("আর স্টক নেই");return}if(found)found.qty+=n;else cart.push({id:p.id,name:p.name,price:Number(p.price),image:p.image||"",qty:n});saveCart();showCart()}
-function showCart(){const total=cart.reduce((n,x)=>n+x.price*x.qty,0);
-$("drawerTitle").textContent="কার্ট ("+cart.reduce((n,x)=>n+x.qty,0)+")";
-$("drawerList").innerHTML=cart.length?cart.map((x,i)=>`<div class="row"><div class="th">${thumb(x)}</div><div class="grow"><b>${esc(x.name)}</b><small>${money(x.price)} × ${x.qty}</small></div><div class="qty"><button data-minus="${i}" aria-label="কমান">−</button><button data-plus="${i}" aria-label="বাড়ান">+</button><button data-remove="${i}" aria-label="সরান">×</button></div></div>`).join(""):'<div class="empty" style="padding:60px 0">আপনার কার্ট খালি। পছন্দের পণ্য যোগ করুন।</div>';
-$("drawerFoot").innerHTML=cart.length?`<div class="l"><b>মোট</b><b>${money(total)}</b></div><button class="btn w" id="checkout">অর্ডার করুন</button>`:"";
-fixImgs($("drawerList"));
-const L=$("drawerList");
-L.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.minus;cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1);saveCart();showCart()});
-L.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.plus,p=products.find(x=>x.id===cart[i].id);if(p&&cart[i].qty+1>Number(p.stock??0)){toast("আর স্টক নেই");return}cart[i].qty++;saveCart();showCart()});
-L.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);saveCart();showCart()});
-if($("checkout"))$("checkout").onclick=checkout;
-$("modal").classList.remove("on");openEl($("drawer"))}
+function addCart(id,n=1){
+  const p=products.find(x=>x.id===id);
+  if(!p)return;
 
-async function checkout(){if(!cart.length)return;const total=cart.reduce((n,x)=>n+x.price*x.qty,0),saved=rd("msrs_info",{}),ses=rd("msrs_customer_session",null);
-showModal("অর্ডারের তথ্য",`<form id="orderForm"><input name="name" placeholder="আপনার নাম" maxlength="100" required value="${esc(saved.name||ses?.name||"")}"><div class="phone-field"><span class="phone-prefix">+88</span><input name="phone" type="tel" placeholder="013XXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" required value="${esc(saved.phone||"")}"></div><textarea name="address" placeholder="সম্পূর্ণ ঠিকানা" maxlength="500" required>${esc(saved.address||"")}</textarea><p><b>মোট: ${money(total)}</b></p><label>পেমেন্ট পদ্ধতি</label><select name="paymentMethod" id="paymentMethod" required><option value="cod">ক্যাশ অন ডেলিভারি</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ</option><option value="rocket">রকেট</option><option value="upay">উপায়</option><option value="qr">বাংলা QR (শিগগিরই)</option></select><div id="mobilePayInfo" class="hidden"><p>নিচের নম্বরে <b>${"01324040828"}</b> নম্বরে Personal Send Money করুন।</p><p class="muted">একই নম্বর বিকাশ, নগদ, রকেট ও উপায়ে ব্যবহার করুন। টাকা পাঠানোর পর TrxID দিন।</p><input name="trxId" id="trxId" placeholder="TrxID লিখুন" maxlength="40" autocomplete="off"></div><p class="muted" id="payNote">ডেলিভারির সময় টাকা পরিশোধ করুন।</p><button class="btn w">অর্ডার নিশ্চিত করুন</button></form>`);
-const methodEl=$("paymentMethod"),info=$("mobilePayInfo"),trxEl=$("trxId"),note=$("payNote");
-methodEl.onchange=()=>{const online=["bkash","nagad","rocket","upay"].includes(methodEl.value);info.classList.toggle("hidden",!online);trxEl.required=online;note.textContent=methodEl.value==="qr"?"বাংলা QR ছবি অ্যাডমিন যোগ করলে এই পদ্ধতি চালু হবে।":"";};
-methodEl.onchange();
-$("orderForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),name=String(fd.get("name")).trim(),rawPhone=String(fd.get("phone")).trim(),phone=normalizeBDPhone(rawPhone),address=String(fd.get("address")).trim(),method=String(fd.get("paymentMethod"));if(!name||!phone||!address)return;if(method==="qr"){toast("বাংলা QR এখনো চালু হয়নি। অন্য পদ্ধতি বেছে নিন।");return}
-const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
-try{
-if(["bkash","nagad","rocket","upay"].includes(method)){
-const trxId=String(fd.get("trxId")||"").trim();if(!trxId)throw new Error("পেমেন্টের TrxID লিখুন।");
-const result=await callCustomerApi("createPaymentOrder",{name,phone,address,method,trxId,items:cart.map(x=>({id:x.id,qty:x.qty}))});if(!result.success)throw new Error(result.message||"পেমেন্ট অর্ডার জমা হয়নি।");
-remember(result,phone);wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();showModal("পেমেন্ট যাচাইয়ের অপেক্ষায়",`<div style="text-align:center"><div style="font-size:52px">🕒</div><p>${esc(result.message)}</p><p>অর্ডার আইডি: <b>${esc(result.orderId)}</b></p><p class="muted">TrxID: ${esc(trxId)}</p><button class="btn w" id="successClose">ঠিক আছে</button></div>`);$("successClose").onclick=()=>{closeModal();loadProducts()};return;
+  const found=cart.find(x=>x.id===id);
+  const st=Number(p.stock??0);
+
+  if((found?found.qty:0)+n>st){
+    toast("আর স্টক নেই");
+    return;
+  }
+
+  /* FIX: প্রতিবার Firestore-এর বর্তমান পণ্যের তথ্য সংরক্ষণ */
+  if(found){
+    found.name=p.name;
+    found.price=Number(p.price);
+    found.image=p.image||"";
+    found.qty+=n;
+  }else{
+    cart.push({
+      id:p.id,
+      name:p.name,
+      price:Number(p.price),
+      image:p.image||"",
+      qty:n
+    });
+  }
+
+  saveCart();
+  showCart();
 }
-const result=await callCustomerApi("createCodOrder",{name,phone,address,items:cart.map(x=>({id:x.id,qty:x.qty}))});if(!result.success)throw new Error(result.message||"অর্ডার জমা হয়নি।");
-remember(result,phone);wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();showModal("অর্ডার সফল",`<div style="text-align:center"><div style="font-size:56px">✅</div><p>${esc(result.message)}</p><p class="muted" style="margin:0">অর্ডার আইডি: <b>${esc(result.orderId)}</b></p><p>মোট: <b>${money(result.total)}</b></p><button class="btn alt w" id="copyId" style="margin-bottom:8px">আইডি কপি করুন</button><button class="btn w" id="successClose">ঠিক আছে</button></div>`);$("copyId").onclick=async()=>{try{await navigator.clipboard.writeText(result.orderId);toast("কপি হয়েছে")}catch(e){}};$("successClose").onclick=()=>{closeModal();loadProducts()}}
-catch(err){btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";toast(err.message||"অর্ডার জমা হয়নি।");console.error("Order error:",err)}}}
+function showCart(){
+  const total=cart.reduce((n,x)=>n+x.price*x.qty,0);
+  $("drawerTitle").textContent="কার্ট ("+cart.reduce((n,x)=>n+x.qty,0)+")";
+  $("drawerList").innerHTML=cart.length?cart.map((x,i)=>`<div class="row"><div class="th">${thumb(x)}</div><div class="grow"><b>${esc(x.name)}</b><small>${money(x.price)} × ${x.qty}</small></div><div class="qty"><button data-minus="${i}" aria-label="কমান">−</button><button data-plus="${i}" aria-label="বাড়ান">+</button><button data-remove="${i}" aria-label="সরান">×</button></div></div>`).join(""):'<div class="empty" style="padding:60px 0">আপনার কার্ট খালি। পছন্দের পণ্য যোগ করুন।</div>';
+  $("drawerFoot").innerHTML=cart.length?`<div class="l"><b>মোট</b><b>${money(total)}</b></div><button class="btn w" id="checkout">অর্ডার করুন</button>`:"";
+  fixImgs($("drawerList"));
+  const L=$("drawerList");
+  L.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.minus;cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1);saveCart();showCart()});
+  L.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{const i=+b.dataset.plus,p=products.find(x=>x.id===cart[i].id);if(p&&cart[i].qty+1>Number(p.stock??0)){toast("আর স্টক নেই");return}cart[i].qty++;saveCart();showCart()});
+  L.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);saveCart();showCart()});
+  if($("checkout"))$("checkout").onclick=checkout;
+  $("modal").classList.remove("on");openEl($("drawer"));
+}
 
+async function checkout(){
+  if(!cart.length)return;
+  const total=cart.reduce((n,x)=>n+x.price*x.qty,0),saved=rd("msrs_info",{}),ses=rd("msrs_customer_session",null);
+  showModal("অর্ডারের তথ্য",`<form id="orderForm"><input name="name" placeholder="আপনার নাম" maxlength="100" required value="${esc(saved.name||ses?.name||"")}"><div class="phone-field"><span class="phone-prefix">+88</span><input name="phone" type="tel" placeholder="013XXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" required value="${esc(saved.phone||"")}"></div><textarea name="address" placeholder="সম্পূর্ণ ঠিকানা" maxlength="500" required>${esc(saved.address||"")}</textarea><p><b>মোট: ${money(total)}</b></p><label>পেমেন্ট পদ্ধতি</label><select name="paymentMethod" id="paymentMethod" required><option value="cod">ক্যাশ অন ডেলিভারি</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ</option><option value="rocket">রকেট</option><option value="upay">উপায়</option><option value="qr">বাংলা QR (শিগগিরই)</option></select><div id="mobilePayInfo" class="hidden"><p>নিচের নম্বরে <b>01324040828</b> নম্বরে Personal Send Money করুন।</p><p class="muted">একই নম্বর বিকাশ, নগদ, রকেট ও উপায়ে ব্যবহার করুন। টাকা পাঠানোর পর TrxID দিন।</p><input name="trxId" id="trxId" placeholder="TrxID লিখুন" maxlength="40" autocomplete="off"></div><p class="muted" id="payNote">ডেলিভারির সময় টাকা পরিশোধ করুন।</p><button class="btn w">অর্ডার নিশ্চিত করুন</button></form>`);
+  const methodEl=$("paymentMethod"),info=$("mobilePayInfo"),trxEl=$("trxId"),note=$("payNote");
+  methodEl.onchange=()=>{const online=["bkash","nagad","rocket","upay"].includes(methodEl.value);info.classList.toggle("hidden",!online);trxEl.required=online;note.textContent=methodEl.value==="qr"?"বাংলা QR ছবি অ্যাডমিন যোগ করলে এই পদ্ধতি চালু হবে।":"";};
+  methodEl.onchange();
+  $("orderForm").onsubmit=async e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target),name=String(fd.get("name")).trim(),rawPhone=String(fd.get("phone")).trim(),phone=normalizeBDPhone(rawPhone),address=String(fd.get("address")).trim(),method=String(fd.get("paymentMethod"));
+    if(!name||!phone||!address)return;
+    if(method==="qr"){toast("বাংলা QR এখনো চালু হয়নি। অন্য পদ্ধতি বেছে নিন।");return}
+    const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
+    try{
+      if(["bkash","nagad","rocket","upay"].includes(method)){
+        const trxId=String(fd.get("trxId")||"").trim();if(!trxId)throw new Error("পেমেন্টের TrxID লিখুন।");
+        const result=await callCustomerApi("createPaymentOrder",{name,phone,address,method,trxId,items:cart.map(x=>({id:x.id,qty:x.qty}))});
+        if(!result.success)throw new Error(result.message||"পেমেন্ট অর্ডার জমা হয়নি।");
+        remember(result,phone);wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();
+        showModal("পেমেন্ট যাচাইয়ের অপেক্ষায়",`<div style="text-align:center"><div style="font-size:52px">🕒</div><p>${esc(result.message)}</p><p>অর্ডার আইডি: <b>${esc(result.orderId)}</b></p><p class="muted">TrxID: ${esc(trxId)}</p><button class="btn w" id="successClose">ঠিক আছে</button></div>`);
+        $("successClose").onclick=()=>{closeModal();loadProducts()};return;
+      }
+      const result=await callCustomerApi("createCodOrder",{name,phone,address,items:cart.map(x=>({id:x.id,qty:x.qty}))});
+      if(!result.success)throw new Error(result.message||"অর্ডার জমা হয়নি।");
+      remember(result,phone);wr("msrs_info",{name,phone:rawPhone,address});cart=[];saveCart();
+      showModal("অর্ডার সফল",`<div style="text-align:center"><div style="font-size:56px">✅</div><p>${esc(result.message)}</p><p class="muted" style="margin:0">অর্ডার আইডি: <b>${esc(result.orderId)}</b></p><p>মোট: <b>${money(result.total)}</b></p><button class="btn alt w" id="copyId" style="margin-bottom:8px">আইডি কপি করুন</button><button class="btn w" id="successClose">ঠিক আছে</button></div>`);
+      $("copyId").onclick=async()=>{try{await navigator.clipboard.writeText(result.orderId);toast("কপি হয়েছে")}catch(e){}};
+      $("successClose").onclick=()=>{closeModal();loadProducts()};
+    }catch(err){
+      btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";toast(err.message||"অর্ডার জমা হয়নি।");console.error("Order error:",err)
+    }
+  };
+}
 
 /* order tracking and protected admin dashboard */
 function remember(r,phone){wr("msrs_orders",[{id:r.orderId,phone,total:r.total,at:Date.now()},...rd("msrs_orders",[])].slice(0,10))}
