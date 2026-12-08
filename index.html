@@ -182,6 +182,24 @@ header .sw input{background:var(--card)}
 .citem.active{border:2px solid #c9a24f}
 .citem .cpic{width:64px;height:64px;font-size:28px;border:2px solid #c9a24f}
 .citem small{color:var(--mute)}
+.navrow{gap:8px;padding:0 12px 8px}
+.navrow .chips{flex:none;overflow:visible;padding:0}
+.navrow .chip{height:34px;padding:0 12px;border-radius:9px;font-size:13px}
+.navrow .sw{order:0;flex:1;flex-basis:0;min-width:0}
+.navrow .sw input{height:34px;padding:0 12px;border-radius:9px;font-size:14px}
+.tools{flex-wrap:nowrap;gap:8px}
+.tools select,.tools .chip,.tools .btn{height:34px;padding:0 10px;border-radius:9px;font-size:13px;white-space:nowrap}
+.tools select{flex:0 1 auto;min-width:0}
+.tools .chip{display:flex;align-items:center}
+@media(min-width:721px){.navrow .sw{max-width:420px}}
+.navrow{padding:0;margin:0 0 10px;max-width:none}
+.navrow .sw input{background:var(--card);border:1px solid var(--line)}
+.motto{background:linear-gradient(100deg,#0a1438,#16204f 55%,#2a2d63);padding:8px 10px;border-bottom:3px solid #b89a5e}
+.mpill{max-width:1200px;margin:0 auto;overflow:hidden;border-radius:999px;border:1px solid rgba(236,212,154,.35);background:rgba(255,255,255,.05)}
+.mtrack{display:flex;width:max-content;animation:motto 36s linear infinite}
+.mtrack span{display:flex}
+.mtrack b{white-space:nowrap;padding:5px 24px;color:#fbf3dd;font-size:15px;font-weight:700}
+@keyframes motto{to{transform:translateX(-50%)}}
 </style>
 </head>
 <body>
@@ -191,12 +209,13 @@ header .sw input{background:var(--card)}
 <button class="ib" id="wishBtn" aria-label="পছন্দের তালিকা">♥<b id="wishCount" data-z="0"></b></button>
 <button class="ib" id="accountBtn" aria-label="গ্রাহক অ্যাকাউন্ট">👤<span class="t">গ্রাহক</span><b class="nc" data-z="0"></b></button></div>
 </div>
+</header>
+<div class="motto" role="note" aria-label="সততা, বিশ্বস্ততা, ন্যায় ও ইনসাফ"><div class="mpill" aria-hidden="true"><div class="mtrack"><span><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b></span><span><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b><b>✦ সততা • বিশ্বস্ততা • ন্যায় ও ইনসাফ ✦</b></span></div></div></div>
+<main class="wrap" style="padding-top:10px">
 <div class="navrow" id="navRow">
-<button class="ib" id="searchBtn" aria-label="পণ্য খুঁজুন" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
-<div class="sw hidden"><input id="search" type="search" placeholder="পণ্য খুঁজুন…" aria-label="পণ্য খুঁজুন"></div>
-<div class="chips" id="categories"><button class="chip active" data-cat="all">পণ্যের বিভাগসমূহ</button></div>
-</div></header>
-<main class="wrap" style="padding-top:14px">
+<div class="chips" id="categories"><button class="chip active" data-cat="all">পণ্যের বিভাগসমূহ ▾</button></div>
+<div class="sw"><input id="search" type="search" placeholder="🔍 পণ্য খুঁজুন…" aria-label="পণ্য খুঁজুন"></div>
+</div>
 <section id="shop">
 <div class="tools" id="toolsBox"><select id="sort" aria-label="সাজান"><option value="new">নতুন</option><option value="lo">দাম: কম থেকে বেশি</option><option value="hi">দাম: বেশি থেকে কম</option><option value="az">নাম অনুযায়ী</option></select>
 <label class="chip"><input type="checkbox" id="inStock" style="width:auto;margin:0 6px 0 0">স্টকে আছে</label>
@@ -298,7 +317,7 @@ async function loadProducts(){
   }
 }
 function renderCategories(){
-  $("categories").innerHTML='<button class="chip active" data-cat="all" aria-haspopup="dialog"><span class="cpic">🛍️</span>পণ্যের বিভাগসমূহ ▾</button>';
+  $("categories").innerHTML='<button class="chip active" data-cat="all" aria-haspopup="dialog">পণ্যের বিভাগসমূহ ▾</button>';
   $("categories").querySelector("button").onclick=showCategories;
 }
 function pickCategory(c){activeCategory=c;closeModal();renderCategories();renderProducts();scrollTo(0,0)}
@@ -585,20 +604,12 @@ function renderCustomerLogin(){
 $("accountBtn").onclick=customerAccount;
 $("wishBtn").onclick=()=>{activeCategory=activeCategory==="wish"?"all":"wish";renderCategories();renderProducts();$("shop").scrollIntoView()};
 $("search").oninput=()=>{if(activeCategory==="wish"){activeCategory="all";renderCategories()}renderProducts()};
-function toggleSearch(open){
-  $("search").parentElement.classList.toggle("hidden",!open);
-  $("categories").classList.toggle("hidden",open);
-  $("searchBtn").setAttribute("aria-expanded",open);
-  if(open){$("searchBtn").dataset.icon||=$("searchBtn").innerHTML;$("searchBtn").textContent="✕";$("search").focus()}
-  else{$("searchBtn").innerHTML=$("searchBtn").dataset.icon;if($("search").value){$("search").value="";renderProducts()}}
-}
-$("searchBtn").onclick=()=>toggleSearch($("searchBtn").getAttribute("aria-expanded")!=="true");
 $("sort").onchange=e=>{sortBy=e.target.value;renderProducts()};
 $("refresh").onclick=loadProducts;
 $("inStock").onchange=renderProducts;
 document.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
   const k=b.dataset.nav;
-  if(k==="home"){closeModal();if($("searchBtn").getAttribute("aria-expanded")==="true")toggleSearch(false);activeCategory="all";renderCategories();renderProducts();scrollTo(0,0)}
+  if(k==="home"){closeModal();$("search").value="";activeCategory="all";renderCategories();renderProducts();scrollTo(0,0)}
   else if(k==="cart")showCart();
   else $(k).click();
 });
