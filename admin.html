@@ -67,7 +67,7 @@ header .wrap{align-items:flex-start}
 <form id="loginForm">
 <input id="email" type="email" placeholder="অ্যাডমিন ইমেইল" required>
 <input id="password" type="password" placeholder="পাসওয়ার্ড" required>
-<button style="width:100%">লগইন</button>
+<button id="loginButton" style="width:100%">লগইন</button>
 </form>
 <div id="loginError"></div>
 </div>
@@ -239,7 +239,7 @@ header .wrap{align-items:flex-start}
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,collection,getDocs,addDoc,updateDoc,deleteDoc,doc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
@@ -255,8 +255,13 @@ const ADMIN_UID="PxtD9mTX67hO0O6gB3Dl0h3P2Ty2";
 const BACKEND_URL="https://script.google.com/macros/s/AKfycbwtbrwvnjJbEgmPDJtDjZIkJpawwLjihcJhPFDbytJkWGMtjWJSlpPEX4ID4mnpzMrEuQ/exec";
 const SPECIAL_BACKEND_URL="https://script.google.com/macros/s/AKfycbxvVfCUtsv7LOqTolC9pKjv4sLudo0F1ue7MgIDSk_c6SsQ4PwnDCPUADxWGp_5ZaBL9w/exec";
 
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const app=initializeApp(firebaseConfig);
+const auth=initializeAuth(app,{persistence:inMemoryPersistence});
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+
 let admin=null;
+let dashboardLoadedFor="";
 
 const money=n=>"৳"+Number(n||0).toLocaleString("en-US");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -268,6 +273,7 @@ $("message").style.color=error?"#991b1b":"#166534";
 }
 
 async function api(action,payload={}){
+if(!admin||admin.uid!==ADMIN_UID)throw Error("অ্যাডমিন লগইন নেই");
 const idToken=await admin.getIdToken(true);
 const r=await fetch(BACKEND_URL,{
 method:"POST",
@@ -283,32 +289,71 @@ const u=String(raw).trim(),m=u.match(/drive\.google\.com\/file\/d\/([^/]+)/),n=u
 return id?"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w400":u;
 }
 
+/* লগইন */
 $("loginForm").onsubmit=async e=>{
 e.preventDefault();
+
+const button=$("loginButton");
+button.disabled=true;
+button.textContent="লগইন হচ্ছে...";
 $("loginError").textContent="";
+
 try{
-await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+const result=await signInWithEmailAndPassword(
+auth,
+$("email").value.trim(),
+$("password").value
+);
+
+console.log("LOGIN SUCCESS UID:",result.user.uid);
+
+if(result.user.uid!==ADMIN_UID){
+await signOut(auth);
+throw Error("এই অ্যাকাউন্ট অ্যাডমিন অনুমোদিত নয়।");
+}
+
 }catch(x){
+console.error("LOGIN ERROR:",x);
 $("loginError").textContent="লগইন ব্যর্থ: "+x.message;
+}finally{
+button.disabled=false;
+button.textContent="লগইন";
 }
 };
 
+/* Firebase Auth পর্যবেক্ষণ */
 onAuthStateChanged(auth,u=>{
+console.log("AUTH STATE:",u?"SIGNED IN":"SIGNED OUT");
+console.log("AUTH UID:",u?.uid||"NULL");
+
 admin=u;
+
 if(!u){
+dashboardLoadedFor="";
 $("loginBox").classList.remove("hidden");
 $("dashboard").classList.add("hidden");
 $("logoutBtn").classList.add("hidden");
 return;
 }
+
 if(u.uid!==ADMIN_UID){
-signOut(auth);
+console.error("ADMIN UID MISMATCH:",u.uid);
 $("loginError").textContent="এই অ্যাকাউন্ট অ্যাডমিন অনুমোদিত নয়।";
+$("loginBox").classList.remove("hidden");
+$("dashboard").classList.add("hidden");
+$("logoutBtn").classList.add("hidden");
+signOut(auth).catch(e=>console.error("SIGN OUT ERROR:",e));
 return;
 }
+
+$("loginError").textContent="";
 $("loginBox").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
 $("logoutBtn").classList.remove("hidden");
+
+if(dashboardLoadedFor===u.uid)return;
+dashboardLoadedFor=u.uid;
+
 loadPayments();
 loadProducts();
 loadCustomers();
@@ -822,7 +867,7 @@ b.disabled=false;
 });
 }
 
-/* নতুন: বিশেষ গ্রাহক ও সংশ্লিষ্ট সব তথ্য মুছে ফেলা */
+/* বিশেষ গ্রাহক ও সংশ্লিষ্ট সব তথ্য মুছে ফেলা */
 $("spCustomersList").querySelectorAll("[data-sp-delete]").forEach(b=>b.onclick=async()=>{
 const customerId=b.dataset.spDelete;
 
