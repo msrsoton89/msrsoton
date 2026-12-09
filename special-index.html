@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#062d35">
+<title>MSRS বিশেষ গ্রাহক শপ</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  font-family:"Hind Siliguri",sans-serif;
+  color:#14252b;
+  background:#f2f7f7;
+}
+*{box-sizing:border-box}
+body{margin:0;padding-bottom:30px}
+.top{
+  background:linear-gradient(120deg,#052f38,#0f766e);
+  color:white;padding:22px 16px
+}
+.wrap{max-width:900px;margin:auto;padding:16px}
+.brand{font-size:24px;font-weight:700}
+.sub{opacity:.85}
+.panel{
+  background:white;border:1px solid #dce8e8;
+  border-radius:16px;padding:16px;margin:14px 0;
+  box-shadow:0 5px 20px #0b39400b
+}
+input,textarea,button{
+  font:inherit;width:100%;padding:12px;
+  border-radius:10px;margin:6px 0;
+  border:1px solid #d5e1e1
+}
+button{
+  background:#0f766e;color:white;border:0;
+  font-weight:700;cursor:pointer
+}
+button:disabled{opacity:.55;cursor:not-allowed}
+.secondary{
+  background:#edf5f4;color:#174b49;
+  border:1px solid #d1e4e1
+}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1}
+.active{background:#073f43;color:white}
+.msg{
+  padding:10px;border-radius:10px;
+  background:#eef6f5;margin:8px 0;white-space:pre-wrap
+}
+.hide{display:none!important}
+.product{
+  display:flex;gap:12px;border:1px solid #e1eaea;
+  border-radius:12px;padding:10px;margin:9px 0;
+  align-items:center
+}
+.product img{
+  width:84px;height:84px;object-fit:cover;
+  border-radius:10px;background:#eef2f2
+}
+.grow{flex:1;min-width:0}
+.price{font-weight:700;color:#0f766e}
+.cartline{
+  display:flex;justify-content:space-between;
+  gap:10px;border-bottom:1px solid #e5eeee;
+  padding:8px 0;align-items:center
+}
+.small{font-size:13px;color:#647477}
+.catalog{display:grid;grid-template-columns:1fr}
+@media(min-width:650px){
+  .catalog{grid-template-columns:1fr 1fr;gap:8px}
+}
+label{display:block;font-weight:600;margin-top:8px}
+.qtybox{display:flex;align-items:center;gap:7px}
+.qtybox button{
+  width:34px;height:34px;padding:0;margin:0;
+  border-radius:8px
+}
+.remove{
+  background:#fff0f0;color:#a11;
+  border:1px solid #f2d1d1;width:auto;
+  padding:5px 10px
+}
+</style>
+</head>
+
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <div class="brand">🔒 MSRS বিশেষ গ্রাহক শপ</div>
+    <div class="sub">শুধু অনুমোদিত গ্রাহকদের জন্য</div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="authPanel" class="panel">
+
+  <div class="tabs">
+    <button id="loginTab" class="active" type="button">লগইন</button>
+    <button id="regTab" class="secondary" type="button">নিবন্ধন</button>
+  </div>
+
+  <form id="loginForm">
+    <input id="phone" inputmode="numeric"
+      placeholder="মোবাইল নম্বর" maxlength="14" required>
+
+    <input id="pin" inputmode="numeric" type="password"
+      placeholder="৪ সংখ্যার PIN" maxlength="4"
+      pattern="[0-9]{4}" required>
+
+    <button type="submit">লগইন</button>
+  </form>
+
+  <form id="registerForm" class="hide">
+
+    <input id="regName" placeholder="আপনার নাম"
+      maxlength="80" required>
+
+    <input id="regPhone" inputmode="numeric"
+      placeholder="মোবাইল নম্বর" maxlength="14" required>
+
+    <textarea id="regAddress"
+      placeholder="সম্পূর্ণ ঠিকানা"
+      maxlength="500" required></textarea>
+
+    <input id="regPin" type="password"
+      inputmode="numeric" placeholder="নিজের ৪ সংখ্যার PIN"
+      maxlength="4" pattern="[0-9]{4}" required>
+
+    <label>নিজের ছবি (সর্বোচ্চ ২ MB)</label>
+    <input id="regPhoto" type="file"
+      accept="image/jpeg,image/png,image/webp" required>
+
+    <img id="photoPreview" class="hide"
+      style="width:110px;height:110px;object-fit:cover;border-radius:12px"
+      alt="ছবির প্রিভিউ">
+
+    <button type="submit">নিবন্ধন জমা দিন</button>
+  </form>
+
+  <div id="authMsg" class="msg hide"></div>
+</section>
+
+<section id="shopPanel" class="hide">
+
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+      <b id="welcome"></b>
+      <button id="logout" type="button"
+        style="width:auto;padding:8px 14px">লগআউট</button>
+    </div>
+    <div class="small">
+      এই শপের পণ্য ও অর্ডার সাধারণ শপ থেকে আলাদা।
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>বিশেষ পণ্য</h3>
+    <div id="products" class="catalog">লোড হচ্ছে...</div>
+  </div>
+
+  <div class="panel">
+    <h3>আমার কার্ট</h3>
+    <div id="cart">কার্ট খালি</div>
+
+    <input id="deliveryAddress"
+      placeholder="ডেলিভারির ঠিকানা">
+
+    <button id="checkout" type="button">
+      অর্ডার নিশ্চিত করুন
+    </button>
+
+    <div id="orderMsg" class="msg hide"></div>
+  </div>
+
+  <div class="panel">
+    <h3>আমার বিশেষ অর্ডার</h3>
+    <button class="secondary" id="reloadOrders" type="button">
+      রিফ্রেশ
+    </button>
+    <div id="myOrders"></div>
+  </div>
+
+</section>
+</main>
+
+<script type="module">
+
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import{
+  getAuth,
+  signInWithCustomToken,
+  onAuthStateChanged,
+  signOut
+}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",
+  authDomain:"msrs-59437.firebaseapp.com",
+  projectId:"msrs-59437",
+  storageBucket:"msrs-59437.firebasestorage.app",
+  messagingSenderId:"1086790169916",
+  appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"
+};
+
+const API="https://script.google.com/macros/s/AKfycbxvVfCUtsv7LOqTolC9pKjv4sLudo0F1ue7MgIDSk_c6SsQ4PwnDCPUADxWGp_5ZaBL9w/exec";
+
+const auth=getAuth(initializeApp(firebaseConfig));
+const $=id=>document.getElementById(id);
+
+let products=[];
+let cart=new Map();
+let customer=null;
+let authCheckStarted=false;
+
+const money=n=>"৳"+Number(n||0).toLocaleString("en-US");
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+}[c]));
+
+async function api(action,data={}){
+
+  const token=auth.currentUser
+    ?await auth.currentUser.getIdToken()
+    :"";
+
+  const r=await fetch(API,{
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({
+      action,
+      ...data,
+      idToken:token
+    })
+  });
+
+  if(!r.ok)throw Error("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি");
+
+  const d=await r.json();
+
+  if(!d.success)throw Error(d.message||"অনুরোধ ব্যর্থ");
+
+  return d;
+}
+
+function notice(id,t,bad=false){
+
+  $(id).textContent=t;
+  $(id).classList.remove("hide");
+
+  $(id).style.background=bad?"#fff0f0":"#eef6f5";
+  $(id).style.color=bad?"#a11":"#174b49";
+}
+
+function tab(w){
+
+  $("loginForm").classList.toggle("hide",w!=="login");
+  $("registerForm").classList.toggle("hide",w!=="register");
+
+  $("loginTab").classList.toggle("active",w==="login");
+  $("loginTab").classList.toggle("secondary",w!=="login");
+
+  $("regTab").classList.toggle("active",w==="register");
+  $("regTab").classList.toggle("secondary",w!=="register");
+
+  $("authMsg").classList.add("hide");
+}
+
+$("loginTab").onclick=()=>tab("login");
+$("regTab").onclick=()=>tab("register");
+
+function fileData(file){
+
+  return new Promise((resolve,reject)=>{
+
+    const r=new FileReader();
+
+    r.onload=()=>resolve(r.result);
+    r.onerror=()=>reject(Error("ছবি পড়া যায়নি"));
+
+    r.readAsDataURL(file);
+  });
+}
+
+$("regPhoto").onchange=async()=>{
+
+  const f=$("regPhoto").files[0];
+
+  if(!f)return;
+
+  if(f.size>2*1024*1024){
+
+    $("regPhoto").value="";
+    notice("authMsg","ছবির আকার ২ MB-এর বেশি।",true);
+    return;
+  }
+
+  try{
+
+    $("photoPreview").src=await fileData(f);
+    $("photoPreview").classList.remove("hide");
+
+  }catch(e){
+
+    notice("authMsg",e.message,true);
+  }
+};
+
+$("registerForm").onsubmit=async e=>{
+
+  e.preventDefault();
+
+  const btn=e.submitter;
+  btn.disabled=true;
+
+  try{
+
+    const f=$("regPhoto").files[0];
+
+    if(!f)throw Error("নিজের ছবি নির্বাচন করুন");
+
+    if(f.size>2*1024*1024)
+      throw Error("ছবির আকার ২ MB-এর বেশি");
+
+    const d=await api("register",{
+      name:$("regName").value.trim(),
+      phone:$("regPhone").value.trim(),
+      address:$("regAddress").value.trim(),
+      pin:$("regPin").value,
+      photoData:await fileData(f)
+    });
+
+    notice("authMsg",d.message);
+
+    e.target.reset();
+    $("photoPreview").classList.add("hide");
+
+  }catch(x){
+
+    notice("authMsg",x.message,true);
+
+  }finally{
+
+    btn.disabled=false;
+  }
+};
+
+$("loginForm").onsubmit=async e=>{
+
+  e.preventDefault();
+
+  const btn=e.submitter;
+  btn.disabled=true;
+
+  try{
+
+    const d=await api("login",{
+      phone:$("phone").value.trim(),
+      pin:$("pin").value
+    });
+
+    await signInWithCustomToken(auth,d.customToken);
+
+    customer=d.customer;
+    showShop();
+
+  }catch(x){
+
+    notice("authMsg",x.message,true);
+
+  }finally{
+
+    btn.disabled=false;
+  }
+};
+
+function showShop(){
+
+  if(!customer)return;
+
+  $("authPanel").classList.add("hide");
+  $("shopPanel").classList.remove("hide");
+
+  $("welcome").textContent="স্বাগতম, "+customer.name;
+
+  $("deliveryAddress").value=customer.address||"";
+
+  loadProducts();
+  loadOrders();
+}
+
+async function loadPrivateProductImage(p){
+
+  p.imageData="";
+
+  if(!p.hasImage)return;
+
+  try{
+
+    const d=await api("productImage",{
+      productId:p.productId
+    });
+
+    p.imageData=d.imageData||"";
+
+  }catch(e){
+
+    console.warn("ছবি লোড হয়নি",p.productId,e.message);
+  }
+}
+
+function renderProducts(){
+
+  $("products").innerHTML=products.length
+    ?products.map(p=>`
+      <div class="product">
+
+        ${
+          p.imageData
+          ?`<img src="${esc(p.imageData)}" alt="${esc(p.name)}">`
+          :`<img alt="ছবি নেই">`
+        }
+
+        <div class="grow">
+
+          <b>${esc(p.name)}</b>
+
+          <div class="price">${money(p.price)}</div>
+
+          <div class="small">
+            স্টক: ${Number(p.stock)}
+          </div>
+
+          <button type="button" data-add="${esc(p.productId)}">
+            কার্টে যোগ
+          </button>
+
+        </div>
+      </div>
+    `).join("")
+    :"এখনো কোনো পণ্য নেই";
+
+  $("products").querySelectorAll("[data-add]").forEach(b=>{
+
+    b.onclick=()=>{
+
+      const p=products.find(x=>x.productId===b.dataset.add);
+
+      if(!p)return;
+
+      const q=cart.get(p.productId)||0;
+
+      if(q>=Number(p.stock)){
+
+        notice("orderMsg","এই পণ্যের পর্যাপ্ত স্টক নেই।",true);
+        return;
+      }
+
+      cart.set(p.productId,q+1);
+      renderCart();
+    };
+  });
+}
+
+async function loadProducts(){
+
+  $("products").textContent="পণ্য লোড হচ্ছে...";
+
+  try{
+
+    const d=await api("publicProducts");
+
+    products=d.products||[];
+
+    await Promise.all(products.map(loadPrivateProductImage));
+
+    renderProducts();
+
+  }catch(e){
+
+    $("products").textContent=e.message;
+  }
+}
+
+function renderCart(){
+
+  const rows=[...cart]
+    .map(([id,q])=>({
+      p:products.find(x=>x.productId===id),
+      q
+    }))
+    .filter(x=>x.p);
+
+  const total=rows.reduce(
+    (n,x)=>n+Number(x.p.price)*x.q,
+    0
+  );
+
+  $("cart").innerHTML=rows.length
+    ?rows.map(x=>`
+      <div class="cartline">
+
+        <span>
+          <b>${esc(x.p.name)}</b><br>
+          <span class="small">${money(x.p.price)} × ${x.q}</span>
+        </span>
+
+        <span class="qtybox">
+
+          <button type="button" data-minus="${esc(x.p.productId)}">−</button>
+
+          <b>${x.q}</b>
+
+          <button type="button" data-plus="${esc(x.p.productId)}">+</button>
+
+          <button type="button" class="remove"
+            data-remove="${esc(x.p.productId)}">×</button>
+
+        </span>
+
+      </div>
+    `).join("")
+    +`<p style="text-align:right"><b>মোট: ${money(total)}</b></p>`
+    :"কার্ট খালি";
+
+  $("cart").querySelectorAll("[data-minus]").forEach(b=>{
+
+    b.onclick=()=>{
+
+      const id=b.dataset.minus;
+      const q=cart.get(id)||0;
+
+      if(q<=1)cart.delete(id);
+      else cart.set(id,q-1);
+
+      renderCart();
+    };
+  });
+
+  $("cart").querySelectorAll("[data-plus]").forEach(b=>{
+
+    b.onclick=()=>{
+
+      const id=b.dataset.plus;
+      const p=products.find(x=>x.productId===id);
+      const q=cart.get(id)||0;
+
+      if(!p||q>=Number(p.stock)){
+
+        notice("orderMsg","এই পণ্যের পর্যাপ্ত স্টক নেই।",true);
+        return;
+      }
+
+      cart.set(id,q+1);
+      renderCart();
+    };
+  });
+
+  $("cart").querySelectorAll("[data-remove]").forEach(b=>{
+
+    b.onclick=()=>{
+
+      cart.delete(b.dataset.remove);
+      renderCart();
+    };
+  });
+}
+
+$("checkout").onclick=async()=>{
+
+  const btn=$("checkout");
+  btn.disabled=true;
+
+  try{
+
+    const items=[...cart].map(([productId,quantity])=>({
+      productId,
+      quantity
+    }));
+
+    if(!items.length)
+      throw Error("কার্টে পণ্য যোগ করুন");
+
+    const d=await api("createOrder",{
+      items,
+      address:$("deliveryAddress").value.trim()
+    });
+
+    cart.clear();
+    renderCart();
+
+    notice(
+      "orderMsg",
+      d.message+"। অর্ডার আইডি: "+d.orderId
+    );
+
+    await Promise.all([
+      loadProducts(),
+      loadOrders()
+    ]);
+
+  }catch(e){
+
+    notice("orderMsg",e.message,true);
+
+  }finally{
+
+    btn.disabled=false;
+  }
+};
+
+async function loadOrders(){
+
+  try{
+
+    const d=await api("myOrders");
+
+    $("myOrders").innerHTML=(d.orders||[])
+      .slice()
+      .reverse()
+      .map(o=>`
+        <div class="cartline">
+
+          <span>
+            <b>${esc(o.orderId)}</b><br>
+            ${esc(o.itemsText)}<br>
+            <span class="small">${esc(o.status)}</span>
+          </span>
+
+          <b>${money(o.total)}</b>
+
+        </div>
+      `).join("")
+      ||"এখনো কোনো অর্ডার নেই";
+
+  }catch(e){
+
+    $("myOrders").textContent=e.message;
+  }
+}
+
+$("reloadOrders").onclick=loadOrders;
+
+$("logout").onclick=async()=>{
+
+  await signOut(auth);
+
+  customer=null;
+  cart.clear();
+  products=[];
+
+  renderCart();
+};
+
+onAuthStateChanged(auth,async u=>{
+
+  if(!u){
+
+    customer=null;
+    authCheckStarted=false;
+
+    $("shopPanel").classList.add("hide");
+    $("authPanel").classList.remove("hide");
+
+    return;
+  }
+
+  if(authCheckStarted)return;
+
+  authCheckStarted=true;
+
+  try{
+
+    const d=await api("myProfile");
+
+    customer=d.customer;
+
+    showShop();
+
+  }catch(e){
+
+    await signOut(auth);
+
+    notice(
+      "authMsg",
+      "সেশন যাচাই হয়নি। আবার মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।",
+      true
+    );
+  }
+});
+
+</script>
+</body>
+</html>
