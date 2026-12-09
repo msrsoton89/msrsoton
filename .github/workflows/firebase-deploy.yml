@@ -1,3 +1,4 @@
+
 name: Deploy MSRS to Firebase
 
 on:
@@ -32,6 +33,7 @@ jobs:
           mkdir -p public
           cp index.html public/index.html
           cp admin.html public/admin.html
+          cp special-index.html public/special-index.html
 
           cat > firebase.json <<'EOF'
           {
