@@ -343,11 +343,12 @@ body:not(.in) #wishBtn{display:none}
 <footer>© <span id="year"></span> msrs. All rights reserved. · msrs.web.app</footer>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,signInWithCustomToken,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,signInWithCustomToken,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomain:"msrs-59437.firebaseapp.com",projectId:"msrs-59437",storageBucket:"msrs-59437.firebasestorage.app",messagingSenderId:"1086790169916",appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"};
 const API="https://script.google.com/macros/s/AKfycbxvVfCUtsv7LOqTolC9pKjv4sLudo0F1ue7MgIDSk_c6SsQ4PwnDCPUADxWGp_5ZaBL9w/exec";
 const auth=getAuth(initializeApp(firebaseConfig));
+const authReady=setPersistence(auth,browserLocalPersistence);
 const $=id=>document.getElementById(id);
 
 /* বিশেষ শপের কার্ট/পছন্দ সাধারণ শপ থেকে আলাদা কী-তে রাখা হয় */
@@ -368,11 +369,14 @@ const priceText=(n,p)=>Number(n||0).toLocaleString("en-US")+" টাকা"+(p?.
 const categoryList=()=>[...new Set(products.map(p=>p.category).filter(Boolean))];
 
 /* ---------- সার্ভার কল ---------- */
-async function api(action,data={}){
-  const token=auth.currentUser?await auth.currentUser.getIdToken():"";
+async function api(action,data={},authUser=null){
+  await authReady;
+  const activeUser=authUser||auth.currentUser;
+  const token=activeUser?await activeUser.getIdToken():"";
   const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...data,idToken:token})});
-  if(!r.ok)throw Error("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি");
-  const d=await r.json();
+  if(!r.ok)throw Error("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি (HTTP "+r.status+")");
+  let d;
+  try{d=await r.json()}catch(e){throw Error("সার্ভার থেকে সঠিক JSON উত্তর পাওয়া যায়নি। Apps Script deployment URL পরীক্ষা করুন।")}
   if(!d.success)throw Error(d.message||"অনুরোধ ব্যর্থ");
   return d;
 }
@@ -667,11 +671,14 @@ $("loginForm").onsubmit=async e=>{
   e.preventDefault();
   const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;loggingIn=true;
   try{
+    await authReady;
     const d=await api("login",{phone:$("phone").value.trim(),pin:$("pin").value});
-    await signInWithCustomToken(auth,d.customToken);
+    if(!d.customToken)throw Error("সার্ভার লগইন টোকেন দেয়নি। Apps Script-এর SERVICE_ACCOUNT_JSON সেটিং পরীক্ষা করুন।");
+    const credential=await signInWithCustomToken(auth,d.customToken);
+    await credential.user.getIdToken(true);
     customer=d.customer;e.target.reset();
     showShop();
-  }catch(x){notice(x.message,true)}
+  }catch(x){notice(x.message||"লগইন করা যায়নি",true)}
   finally{loggingIn=false;btn.disabled=false}
 };
 
@@ -691,7 +698,10 @@ function showShop(){
   loadProducts();
 }
 onAuthStateChanged(auth,async u=>{
+  try{await authReady}catch(e){console.error("Firebase persistence error:",e);notice("লগইন সেশন সংরক্ষণ করা যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।",true);return}
   if(!u){
+    // লগইন প্রক্রিয়া চলাকালে Firebase-এর প্রাথমিক null event এলে ফর্ম/স্টেট রিসেট করবেন না।
+    if(loggingIn)return;
     loadSeq++;customer=null;shopStarted=false;products=[];imgs={};cart=[];saveCart();
     activeCategory="all";$("search").value="";
     closeModal();setIn(false);showAuthForms();
@@ -700,11 +710,12 @@ onAuthStateChanged(auth,async u=>{
   if(loggingIn||customer||restoring)return;
   restoring=true;
   try{
-    const d=await api("myProfile");
+    const d=await api("myProfile",{},u);
     customer=d.customer;showShop();
   }catch(e){
+    console.error("বিশেষ গ্রাহক সেশন যাচাই ব্যর্থ:",e);
     await signOut(auth);
-    notice("সেশন যাচাই হয়নি। আবার মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।",true);
+    notice("সেশন যাচাই হয়নি: "+(e.message||"আবার মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।"),true);
   }finally{restoring=false}
 });
 
