@@ -244,6 +244,12 @@ header .sw input{background:var(--card)}
 .contact-trigger{height:30px;width:32px;border-radius:9px;flex:none}
 .contact-trigger svg{width:19px;height:19px}
 @media(max-width:420px){.navrow{gap:5px}.navrow .chip,.special-mini{padding:0 7px;font-size:11.5px}}
+/* কার্ট/মডাল যেন নিচের নেভিগেশনের উপরে থাকে, অর্ডার বাটন ঢেকে না যায় */
+.ov{z-index:72}
+.drawer{z-index:75;height:100%;height:100dvh;bottom:auto}
+.modal{z-index:76;max-height:85dvh}
+.df{background:var(--card)}
+body.panel-open .bnav{display:none}
 </style>
 </head>
 <body>
@@ -355,8 +361,8 @@ const thumb=p=>{
   const current=products.find(x=>x.id===p.id)||p,u=getImageUrl(current.image);
   return u?`<img src="${esc(u)}" alt="${esc(current.name||p.name)}" loading="lazy" data-original="${esc(current.image)}">`:'<span class="no-photo">ছবি নেই</span>';
 };
-function openEl(el){$("ov").classList.add("on");el.classList.add("on")}
-function closeModal(){$("modal").classList.remove("on");$("drawer").classList.remove("on");$("ov").classList.remove("on")}
+function openEl(el){$("ov").classList.add("on");el.classList.add("on");document.body.classList.add("panel-open")}
+function closeModal(){$("modal").classList.remove("on");$("drawer").classList.remove("on");$("ov").classList.remove("on");document.body.classList.remove("panel-open")}
 function showModal(title,html){$("drawer").classList.remove("on");$("modalTitle").textContent=title;$("modalContent").innerHTML=html;openEl($("modal"))}
 $("closeModal").onclick=closeModal;$("drawerClose").onclick=closeModal;$("ov").onclick=closeModal;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
