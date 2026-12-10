@@ -61,20 +61,71 @@ body{background:#f4f7f7}header{background:linear-gradient(120deg,#0b4f4a,#0f766e
 </div></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,collection,getDocs,addDoc,updateDoc,deleteDoc,doc,serverTimestamp,deleteField}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomain:"msrs-59437.firebaseapp.com",projectId:"msrs-59437",storageBucket:"msrs-59437.firebasestorage.app",messagingSenderId:"1086790169916",appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"};
 const ADMIN_UID="PxtD9mTX67hO0O6gB3Dl0h3P2Ty2";
 const BACKEND_URL="https://script.google.com/macros/s/AKfycbwtbrwvnjJbEgmPDJtDjZIkJpawwLjihcJhPFDbytJkWGMtjWJSlpPEX4ID4mnpzMrEuQ/exec";
 const SPECIAL_BACKEND_URL="https://script.google.com/macros/s/AKfycbxvVfCUtsv7LOqTolC9pKjv4sLudo0F1ue7MgIDSk_c6SsQ4PwnDCPUADxWGp_5ZaBL9w/exec";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let admin=null;
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const authReady=setPersistence(auth,browserLocalPersistence);
+let admin=null;
 const money=n=>"৳"+Number(n||0).toLocaleString("en-US"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const has=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
 function msg(t,error=false){$("message").textContent=t;$("message").style.background=error?"#fee2e2":"#dcfce7";$("message").style.color=error?"#991b1b":"#166534"}
-async function api(action,payload={}){const idToken=await admin.getIdToken(true);const r=await fetch(BACKEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload,idToken})});return r.json()}
+async function api(action,payload={}){
+  await authReady;
+  if(!admin||admin.uid!==ADMIN_UID)throw Error("অ্যাডমিন লগইন নেই");
+  const idToken=await admin.getIdToken();
+  const r=await fetch(BACKEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload,idToken})});
+  return r.json();
+}
 function imageUrl(raw){if(!raw)return"";const u=String(raw).trim(),m=u.match(/drive\.google\.com\/file\/d\/([^/]+)/),n=u.match(/[?&]id=([^&]+)/),id=m?.[1]||n?.[1];return id?"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w400":u}
-$("loginForm").onsubmit=async e=>{e.preventDefault();$("loginError").textContent="";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(x){$("loginError").textContent="লগইন ব্যর্থ: "+x.message}};
-onAuthStateChanged(auth,u=>{admin=u;if(!u){$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logoutBtn").classList.add("hidden");return}if(u.uid!==ADMIN_UID){signOut(auth);$("loginError").textContent="এই অ্যাকাউন্ট অ্যাডমিন অনুমোদিত নয়।";return}$("loginBox").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");loadPayments();loadProducts();loadCustomers();loadOrders();loadStock();loadNotify();loadCategories();loadSpecialCustomers();loadSpecialProducts();loadSpecialOrders()});
+$("loginForm").onsubmit=async e=>{
+  e.preventDefault();
+  const button=e.target.querySelector('button[type="submit"]')||e.target.querySelector("button");
+  if(button)button.disabled=true;
+  $("loginError").textContent="";
+  try{
+    await authReady;
+    await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  }catch(x){
+    $("loginError").textContent="লগইন ব্যর্থ: "+(x.message||"অজানা সমস্যা");
+  }finally{if(button)button.disabled=false;}
+};
+onAuthStateChanged(auth,async u=>{
+  try{
+    await authReady;
+    admin=u;
+    if(!u){
+      $("loginBox").classList.remove("hidden");
+      $("dashboard").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+      return;
+    }
+    if(u.uid!==ADMIN_UID){
+      admin=null;
+      $("loginError").textContent="এই অ্যাকাউন্ট অ্যাডমিন অনুমোদিত নয়।";
+      $("loginBox").classList.remove("hidden");
+      $("dashboard").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+      await signOut(auth);
+      return;
+    }
+    $("loginError").textContent="";
+    $("loginBox").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+    loadPayments();loadProducts();loadCustomers();loadOrders();loadStock();loadNotify();loadCategories();loadSpecialCustomers();loadSpecialProducts();loadSpecialOrders();
+  }catch(e){
+    console.error("Auth state error:",e);
+    admin=null;
+    $("loginError").textContent="অ্যাডমিন যাচাই করতে সমস্যা হয়েছে: "+(e.message||"অজানা সমস্যা");
+    $("loginBox").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+  }
+});
 $("logoutBtn").onclick=()=>signOut(auth);
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["payments","products","categories","customers","orders","stock","notify","special","digital"].forEach(t=>$(`tab-${t}`).classList.toggle("hidden",t!==b.dataset.tab));if(b.dataset.tab==="digital")loadDigitalAll()});
 async function loadPayments(){if(admin?.uid!==ADMIN_UID)return;$("paymentsList").textContent="লোড হচ্ছে...";try{const r=await api("adminPayments");if(!r.success)throw Error(r.message);const pending=(r.payments||[]).filter(x=>x.status==="pending");$("sPay").textContent=pending.length;$("paymentsList").innerHTML=pending.length?pending.map(x=>`<div class="payment"><b>${esc(String(x.method||"").toUpperCase())} · ${money(x.amount)}</b><p>অর্ডার: ${esc(x.orderId)}<br>TrxID: <b>${esc(x.trxId)}</b><br>প্রেরকের নম্বর: ${esc(x.senderPhone)}<br>জমা: ${esc(x.createdAt||"")}</p><button data-review="${esc(x.trxHash)}" data-status="approved" class="green">টাকা পেয়েছি — অনুমোদন</button><button data-review="${esc(x.trxHash)}" data-status="rejected" class="danger">বাতিল</button></div>`).join(""):'কোনো অপেক্ষমাণ পেমেন্ট নেই।';$("paymentsList").querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{if(b.dataset.status==="approved"&&!confirm("পেমেন্ট অ্যাপে TrxID ও টাকার পরিমাণ মিলিয়ে টাকা পেয়েছেন নিশ্চিত?"))return;b.disabled=true;try{const z=await api("adminReviewPayment",{trxHash:b.dataset.review,status:b.dataset.status});if(!z.success)throw Error(z.message);msg(z.message);loadPayments();loadOrders()}catch(e){msg(e.message,true);b.disabled=false}})}catch(e){$("paymentsList").textContent="পেমেন্ট লোড ব্যর্থ: "+e.message}}
@@ -144,10 +195,13 @@ $("reloadPayments").onclick=loadPayments;$("reloadProducts").onclick=loadProduct
 
 // বিশেষ গ্রাহকের API সম্পূর্ণ আলাদা Apps Script Web App-এ চলে।
 async function specialApi(action,payload={}){
+  await authReady;
   if(admin?.uid!==ADMIN_UID)throw Error("অ্যাডমিন অনুমতি নেই");
-  const idToken=await admin.getIdToken(true);
+  const idToken=await admin.getIdToken();
   const r=await fetch(SPECIAL_BACKEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload,idToken})});
-  const d=await r.json();if(!d.success)throw Error(d.message||"বিশেষ গ্রাহক API ব্যর্থ");return d;
+  const d=await r.json();
+  if(!d.success)throw Error(d.message||"বিশেষ গ্রাহক API ব্যর্থ");
+  return d;
 }
 function spView(name){["customers","products","orders"].forEach(x=>$(`special-${x}`).classList.toggle("hidden",x!==name));document.querySelectorAll("[data-special-view]").forEach(b=>b.classList.toggle("active",b.dataset.specialView===name));}
 document.querySelectorAll("[data-special-view]").forEach(b=>b.onclick=()=>spView(b.dataset.specialView));
