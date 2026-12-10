@@ -232,16 +232,10 @@ header .sw input{background:var(--card)}
 .card .sub,.card .min{height:17px;line-height:17px;overflow:hidden;white-space:nowrap}
 .card .actions .btn{height:30px;padding:0 2px;white-space:nowrap;overflow:hidden}
 
-/* বিশেষ গ্রাহক প্রবেশ কার্ড */
-.special-entry{display:none;align-items:center;gap:13px;margin:10px 0 16px;padding:12px 15px;border:1px solid #c9a24f;border-radius:15px;background:linear-gradient(110deg,#012349,#173b68);color:#fff;text-decoration:none;box-shadow:0 5px 16px rgba(1,35,73,.16);overflow:hidden;min-height:78px}
-.special-entry.show{display:flex}
-.special-entry .special-photo{width:54px;height:54px;flex:none;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#f6e2a8,#c9a24f);color:#012349;font-size:28px}
-.special-entry .special-photo img{width:100%;height:100%;object-fit:cover}
-.special-entry .special-copy{flex:1;min-width:0}
-.special-entry .special-title{display:block;color:#fbf3dd;font-size:17px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
-.special-entry .special-desc{display:block;color:#e4e9f2;font-size:13px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
-.special-entry .special-arrow{font-size:27px;color:#f6e2a8;flex:none}
-@media(max-width:420px){.special-entry{padding:10px 12px;gap:10px}.special-entry .special-photo{width:46px;height:46px}.special-entry .special-title{font-size:16px}.special-entry .special-desc{font-size:12px}}
+/* বিশেষ গ্রাহক ছোট অপশন */
+.special-row{display:flex;margin:0 0 10px}
+.special-mini{display:none;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;border:1px solid #c9a24f;background:linear-gradient(135deg,#f6e2a8,#c9a24f);color:#012349;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.special-mini.show{display:inline-flex}
 .shared-product-highlight{outline:2px solid #0f766e;outline-offset:3px;transition:outline-color .3s ease}
 </style>
 </head>
@@ -268,11 +262,7 @@ header .sw input{background:var(--card)}
   </div>
 </details>
 </div>
-<a id="specialCustomerCard" class="special-entry" href="/special-index.html" aria-label="বিশেষ গ্রাহক শপে প্রবেশ করুন">
-  <span class="special-photo" id="specialCardPhoto" aria-hidden="true">♛</span>
-  <span class="special-copy"><b class="special-title" id="specialCardTitle">বিশেষ গ্রাহক</b><small class="special-desc" id="specialCardDescription">বিশেষ গ্রাহকদের জন্য আলাদা শপে প্রবেশ করুন</small></span>
-  <span class="special-arrow" aria-hidden="true">›</span>
-</a>
+<div class="special-row"><a id="specialCustomerCard" class="special-mini" href="/special-index.html" aria-label="বিশেষ গ্রাহক শপে প্রবেশ করুন"><span aria-hidden="true">♛</span><span id="specialCardTitle">বিশেষ গ্রাহক</span></a></div>
 <section id="shop">
 <div class="tools" id="toolsBox"><select id="sort" aria-label="সাজান"><option value="new">নতুন</option><option value="lo">দাম: কম থেকে বেশি</option><option value="hi">দাম: বেশি থেকে কম</option><option value="az">নাম অনুযায়ী</option></select>
 <label class="chip"><input type="checkbox" id="inStock" style="width:auto;margin:0 6px 0 0">স্টকে আছে</label>
@@ -312,26 +302,14 @@ async function loadSpecialCustomerCard(){
     const data=snap.exists()?snap.data():{};
     if(data.enabled===false){card.classList.remove("show");return;}
     const title=String(data.title||"বিশেষ গ্রাহক").trim();
-    const description=String(data.description||"বিশেষ গ্রাহকদের জন্য আলাদা শপে প্রবেশ করুন").trim();
     const link=String(data.link||"/special-index.html").trim();
-    const imageUrl=String(data.imageUrl||"").trim();
     if(!title||!link||(!link.startsWith("/")&&!/^https?:\/\//i.test(link))){card.classList.remove("show");return;}
     $("specialCardTitle").textContent=title;
-    $("specialCardDescription").textContent=description;
     card.href=link;
-    if(imageUrl&&/^https?:\/\//i.test(imageUrl)){
-      const safeImage=getImageUrl(imageUrl);
-      $("specialCardPhoto").innerHTML=`<img src="${esc(safeImage)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
-      const img=$("specialCardPhoto").querySelector("img");
-      img.onerror=()=>{img.remove();$("specialCardPhoto").textContent="♛"};
-    }else{
-      $("specialCardPhoto").textContent="♛";
-    }
     if(/^https?:\/\//i.test(link)){card.target="_blank";card.rel="noopener";}else{card.removeAttribute("target");card.removeAttribute("rel");}
     card.classList.add("show");
   }catch(e){
     console.warn("special customer card settings",e);
-    // Firestore সেটিংস না পাওয়া গেলেও ডিফল্ট কার্ড দেখাবে
     card.classList.add("show");
   }
 }
