@@ -343,13 +343,11 @@ body:not(.in) #wishBtn{display:none}
 <footer>© <span id="year"></span> msrs. All rights reserved. · msrs.web.app</footer>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,signInWithCustomToken,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,collection,getDocs,query,where}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAuth,signInWithCustomToken,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomain:"msrs-59437.firebaseapp.com",projectId:"msrs-59437",storageBucket:"msrs-59437.firebasestorage.app",messagingSenderId:"1086790169916",appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"};
 const API="https://script.google.com/macros/s/AKfycbxvVfCUtsv7LOqTolC9pKjv4sLudo0F1ue7MgIDSk_c6SsQ4PwnDCPUADxWGp_5ZaBL9w/exec";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const authReady=setPersistence(auth,browserLocalPersistence);
+const auth=getAuth(initializeApp(firebaseConfig));
 const $=id=>document.getElementById(id);
 
 /* বিশেষ শপের কার্ট/পছন্দ সাধারণ শপ থেকে আলাদা কী-তে রাখা হয় */
@@ -370,14 +368,11 @@ const priceText=(n,p)=>Number(n||0).toLocaleString("en-US")+" টাকা"+(p?.
 const categoryList=()=>[...new Set(products.map(p=>p.category).filter(Boolean))];
 
 /* ---------- সার্ভার কল ---------- */
-async function api(action,data={},authUser=null){
-  await authReady;
-  const activeUser=authUser||auth.currentUser;
-  const token=activeUser?await activeUser.getIdToken():"";
+async function api(action,data={}){
+  const token=auth.currentUser?await auth.currentUser.getIdToken():"";
   const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...data,idToken:token})});
-  if(!r.ok)throw Error("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি (HTTP "+r.status+")");
-  let d;
-  try{d=await r.json()}catch(e){throw Error("সার্ভার থেকে সঠিক JSON উত্তর পাওয়া যায়নি। Apps Script deployment URL পরীক্ষা করুন।")}
+  if(!r.ok)throw Error("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি");
+  const d=await r.json();
   if(!d.success)throw Error(d.message||"অনুরোধ ব্যর্থ");
   return d;
 }
@@ -444,9 +439,9 @@ async function loadProducts(){
   const seq=++loadSeq;
   $("products").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>';
   try{
-    const snap=await getDocs(query(collection(db,"specialProducts"),where("active","==",true)));
+    const d=await api("publicProducts");
     if(seq!==loadSeq)return;
-    products=snap.docs.map(doc=>{const p=doc.data();return {...p,id:String(p.productId||doc.id),category:String(p.category||"").trim(),hasImage:!!p.imageFileId}}).filter(p=>p.active!==false);
+    products=(d.products||[]).filter(p=>p.active!==false).map(p=>({...p,id:String(p.productId),category:String(p.category||"").trim()}));
     cart=cart.filter(x=>products.some(p=>p.id===x.id)).map(x=>{
       const p=products.find(p=>p.id===x.id);
       return {id:p.id,name:p.name,price:Number(p.price),qty:Math.min(Number(x.qty)||1,Math.max(Number(p.stock)||0,0))||1};
@@ -672,14 +667,11 @@ $("loginForm").onsubmit=async e=>{
   e.preventDefault();
   const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;loggingIn=true;
   try{
-    await authReady;
     const d=await api("login",{phone:$("phone").value.trim(),pin:$("pin").value});
-    if(!d.customToken)throw Error("সার্ভার লগইন টোকেন দেয়নি। Apps Script-এর SERVICE_ACCOUNT_JSON সেটিং পরীক্ষা করুন।");
-    const credential=await signInWithCustomToken(auth,d.customToken);
-    await credential.user.getIdToken(true);
+    await signInWithCustomToken(auth,d.customToken);
     customer=d.customer;e.target.reset();
     showShop();
-  }catch(x){notice(x.message||"লগইন করা যায়নি",true)}
+  }catch(x){notice(x.message,true)}
   finally{loggingIn=false;btn.disabled=false}
 };
 
@@ -699,10 +691,7 @@ function showShop(){
   loadProducts();
 }
 onAuthStateChanged(auth,async u=>{
-  try{await authReady}catch(e){console.error("Firebase persistence error:",e);notice("লগইন সেশন সংরক্ষণ করা যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।",true);return}
   if(!u){
-    // লগইন প্রক্রিয়া চলাকালে Firebase-এর প্রাথমিক null event এলে ফর্ম/স্টেট রিসেট করবেন না।
-    if(loggingIn)return;
     loadSeq++;customer=null;shopStarted=false;products=[];imgs={};cart=[];saveCart();
     activeCategory="all";$("search").value="";
     closeModal();setIn(false);showAuthForms();
@@ -711,12 +700,11 @@ onAuthStateChanged(auth,async u=>{
   if(loggingIn||customer||restoring)return;
   restoring=true;
   try{
-    const d=await api("myProfile",{},u);
+    const d=await api("myProfile");
     customer=d.customer;showShop();
   }catch(e){
-    console.error("বিশেষ গ্রাহক সেশন যাচাই ব্যর্থ:",e);
     await signOut(auth);
-    notice("সেশন যাচাই হয়নি: "+(e.message||"আবার মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।"),true);
+    notice("সেশন যাচাই হয়নি। আবার মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।",true);
   }finally{restoring=false}
 });
 
@@ -747,38 +735,9 @@ saveCart();saveWish();
 
 /* ================= ডিজিটাল সার্ভিস: ওয়ালেট, রিচার্জ, MFS, বিল, অভিযোগ, নোটিফিকেশন ================= */
 const SV_PROV={"রিচার্জ":["GP","Robi","Airtel","Banglalink","Teletalk"],"MFS Send":["বিকাশ","নগদ","রকেট","উপায়"],"বিল পেমেন্ট":["বিদ্যুৎ","গ্যাস","পানি","ইন্টারনেট","শিক্ষা","অন্যান্য"]};
-const SV_TILES=[["topup","💰","ব্যালেন্স জমা"],["রিচার্জ","📱","মোবাইল রিচার্জ"],["commission","💰","কমিশন ওয়ালেট"],["MFS Send","💸","MFS সেন্ড"],["বিল পেমেন্ট","🧾","বিল পেমেন্ট"],["orders","📦","সার্ভিস অর্ডার"],["ledger","📒","লেনদেনের হিসাব"],["complaint","🛟","অভিযোগ"],["notes","🔔","নোটিফিকেশন"]];
-let svCfg={},svCfgOk=false,svLast=0;const svC={};
-async function directSpecialRead(a,p={}){
-  const u=auth.currentUser;if(!u)throw Error("আগে লগইন করুন");
-  const claims=await u.getIdTokenResult();const customerId=String(claims.claims.customerId||"");
-  if(!customerId||claims.claims.specialCustomer!==true)throw Error("বিশেষ গ্রাহক সেশন যাচাই হয়নি");
-  const rows=async name=>{const snap=await getDocs(query(collection(db,name),where("customerId","==",customerId)));return snap.docs.map(d=>({...d.data(),_docId:d.id}));};
-  const settings=async()=>{const snap=await getDocs(collection(db,"specialServiceSettings"));const out={};snap.docs.forEach(d=>{const x=d.data();if(x.key)out[x.key]=x.value});return out};
-  const newest=arr=>arr.sort((x,y)=>String(y.createdAt||"").localeCompare(String(x.createdAt||"")));
-  if(a==="myWallet"){
-    const [tx,st]=await Promise.all([rows("specialWalletTransactions"),settings()]);
-    return {balance:tx.reduce((n,x)=>n+(Number(x.amount)||0),0),settings:st};
-  }
-  if(a==="myServiceNotifications")return {notifications:newest(await rows("specialServiceNotifications")).slice(0,100)};
-  if(a==="myWalletTransactions")return {transactions:newest(await rows("specialWalletTransactions")).slice(0,100)};
-  if(a==="myWalletRequests")return {requests:newest(await rows("specialWalletRequests")).slice(0,50)};
-  if(a==="myServiceOrders")return {orders:newest(await rows("specialServiceOrders")).slice(0,100)};
-  if(a==="myServiceComplaints")return {complaints:newest(await rows("specialServiceComplaints")).slice(0,100)};
-  if(a==="getRechargeOffers"){
-    const snap=await getDocs(query(collection(db,"specialRechargeOffers"),where("active","==",true),where("provider","==",String(p.provider||""))));
-    return {offers:snap.docs.map(d=>d.data())};
-  }
-  if(a==="myCommissionWallet"){
-    const [tx,wr]=await Promise.all([rows("specialCommissionTransactions"),rows("specialCommissionWithdrawals")]);
-    const earned=tx.filter(x=>x.type==="earned").reduce((n,x)=>n+Number(x.amount||0),0);
-    const withdrawn=tx.filter(x=>x.type==="withdrawal").reduce((n,x)=>n+Math.abs(Number(x.amount||0)),0);
-    const pending=wr.filter(x=>x.status==="অপেক্ষমাণ").reduce((n,x)=>n+Number(x.amount||0),0);
-    return {earned,withdrawn,pending,available:Math.max(0,Math.round((earned-withdrawn-pending)*100)/100),transactions:newest(tx).slice(0,100),requests:newest(wr).slice(0,50)};
-  }
-  throw Error("এই তথ্যটি নিরাপদ সার্ভার থেকে নিতে হবে");
-}
-function sapi(a,p,fresh){const h=svC[a];if(h&&!fresh&&Date.now()-h.t<30000)return Promise.resolve(h.d);return directSpecialRead(a,p||{}).then(d=>{svC[a]={t:Date.now(),d};return d})}
+const SV_TILES=[["topup","💰","ব্যালেন্স জমা"],["রিচার্জ","📱","মোবাইল রিচার্জ"],["MFS Send","💸","MFS সেন্ড"],["বিল পেমেন্ট","🧾","বিল পেমেন্ট"],["orders","📦","সার্ভিস অর্ডার"],["ledger","📒","লেনদেনের হিসাব"],["commission","💎","আমার কমিশন"],["complaint","🛟","অভিযোগ"],["notes","🔔","নোটিফিকেশন"]];
+let svCfg={},svCfgOk=false,svLast=0,svComm=0;const svC={};
+function sapi(a,p,fresh){const h=svC[a];if(h&&!fresh&&Date.now()-h.t<30000)return Promise.resolve(h.d);return api(a,p).then(d=>{svC[a]={t:Date.now(),d};return d})}
 function svMut(a,p){return api(a,p).then(d=>{Object.keys(svC).forEach(k=>delete svC[k]);svLast=0;return d})}
 const svOpts=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
 const svBadge=s=>`<span class="sv-badge">${esc(s)}</span>`;
@@ -793,9 +752,9 @@ async function svGo(tab){
   try{
     svBody("লোড হচ্ছে...");
     if(tab==="home"){
-      const w=svCfgOk?{balance:svBal,settings:svCfg}:await sapi("myWallet");svCfg=w.settings||{};svCfgOk=true;svBal=Number(w.balance)||0;svPaint(w.balance);
-      svBody(`<div class="sv-bal"><small>আপনার ওয়ালেট ব্যালেন্স</small><b>${money(w.balance)}</b></div><div class="sv-grid">${SV_TILES.map(t=>`<button class="sv-tile" data-sv="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join("")}</div><p class="muted" style="margin-top:12px">ব্যালেন্স জমা দিয়ে রিচার্জ, MFS সেন্ড ও বিল পেমেন্ট করুন। অ্যাডমিন যাচাই করে সম্পন্ন করবেন।</p>`);
-      sapi("myWallet",undefined,true).then(x=>{svBal=Number(x.balance)||0;svPaint(x.balance);const e=document.querySelector(".sv-bal b");if(e)e.textContent=money(x.balance)}).catch(()=>{});
+      const w=svCfgOk?{balance:svBal,settings:svCfg}:await sapi("myWallet");svCfg=w.settings||{};svCfgOk=true;svBal=Number(w.balance)||0;if(w.commissionBalance!==undefined)svComm=Number(w.commissionBalance)||0;svPaint(w.balance);
+      svBody(`<div class="sv-bal"><small>আপনার ওয়ালেট ব্যালেন্স</small><b>${money(w.balance)}</b></div><div class="sv-item" data-sv="commission" style="cursor:pointer">💎 কমিশন ব্যালেন্স: <b id="svCommBal">${money(svComm)}</b> · উত্তোলন →</div><div class="sv-grid">${SV_TILES.map(t=>`<button class="sv-tile" data-sv="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join("")}</div><p class="muted" style="margin-top:12px">ব্যালেন্স জমা দিয়ে রিচার্জ, MFS সেন্ড ও বিল পেমেন্ট করুন। অ্যাডমিন যাচাই করে সম্পন্ন করবেন।</p>`);
+      sapi("myWallet",undefined,true).then(x=>{svBal=Number(x.balance)||0;if(x.commissionBalance!==undefined){svComm=Number(x.commissionBalance)||0;const ce=document.getElementById("svCommBal");if(ce)ce.textContent=money(svComm)}svPaint(x.balance);const e=document.querySelector(".sv-bal b");if(e)e.textContent=money(x.balance)}).catch(()=>{});
     }else if(tab==="topup"){
       if(!svCfg.topupMethods){svCfg=(await sapi("myWallet")).settings||{}}
       const r=await sapi("myWalletRequests");
@@ -803,22 +762,21 @@ async function svGo(tab){
       $("svTopup").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const btn=e.target.querySelector("button");btn.disabled=true;try{const d=await svMut("requestWalletTopup",f);toast(d.message);svGo("topup")}catch(x){toast(x.message);btn.disabled=false}};
     }else if(SV_PROV[tab]){
       const w=await sapi("myWallet");svCfg=w.settings||{};svBal=Number(w.balance)||0;const bill=tab==="বিল পেমেন্ট";
+      svBody(`${svBack()}<h3 class="sv-h" style="margin-top:0">${esc(tab)}</h3><form class="sv-form" id="svOrder"><label>${bill?"বিলের ধরন":"মাধ্যম/অপারেটর"}</label><select name="provider" style="width:100%">${svOpts(SV_PROV[tab])}</select>${tab==="রিচার্জ"?'<div id="svOfferBox"><label>অফার (ঐচ্ছিক)</label><select name="offerId" id="svOffer" style="width:100%"></select><div class="sv-item" id="svOfferNote" style="display:none"></div></div>':""}${bill?`<label>বিল/কাস্টমার নম্বর</label><input name="accountNumber" list="svRec" required><datalist id="svRec">${svRecent(tab).map(x=>`<option value="${esc(x)}">`).join("")}</datalist><label>বিলের মাস (ঐচ্ছিক)</label><input name="billMonth" placeholder="যেমন: জানুয়ারি ২০২৭">`:`<label>প্রাপকের মোবাইল নম্বর</label><input name="recipient" type="tel" placeholder="01XXXXXXXXX" list="svRec" required><datalist id="svRec">${svRecent(tab).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}<label>টাকার পরিমাণ</label><input name="amount" type="number" min="1" step="0.01" required><div class="sv-chips">${[50,100,200,500,1000].map(n=>`<button type="button" data-amt="${n}">${n}</button>`).join("")}</div><div class="sv-item" id="svPrev">পরিমাণ লিখুন, ফিসহ মোট এখানে দেখাবে</div><button class="btn w" style="margin-top:12px">ওয়ালেট থেকে পাঠান</button></form>`);
       if(tab==="রিচার্জ"){
-        svBody(`${svBack()}<h3 class="sv-h" style="margin-top:0">মোবাইল রিচার্জ</h3><form class="sv-form" id="svOrder"><div style="display:grid;grid-template-columns:1.15fr .85fr;gap:8px;align-items:end"><div><label>মোবাইল নম্বর</label><input name="recipient" type="tel" placeholder="01XXXXXXXXX" list="svRec" required><datalist id="svRec">${svRecent(tab).map(x=>`<option value="${esc(x)}">`).join("")}</datalist></div><div><label>অপারেটর</label><select name="provider" style="width:100%">${svOpts(SV_PROV[tab])}</select></div></div><label>টাকার পরিমাণ</label><input name="amount" type="number" min="1" step="0.01" required><small class="muted">সফল রিচার্জে কমিশন: ${Number(svCfg.commissionRate)||0}%</small><input type="hidden" name="offerId" value=""><button type="button" class="btn alt w" id="svShowOffers" style="margin-top:8px">অফার দেখুন</button><div id="svOffers" class="sv-item" style="display:none;margin-top:8px"></div><div class="sv-chips">${[50,100,200,500,1000].map(n=>`<button type="button" data-amt="${n}">${n}</button>`).join("")}</div><div class="sv-item" id="svPrev">টাকার পরিমাণ লিখুন</div><button type="submit" class="btn w" style="margin-top:12px">ওয়ালেট থেকে পাঠান</button></form>`);
-        const showOffers=$("svShowOffers"),offerBox=$("svOffers"),form=$("svOrder");let choosingOffer=false;form.amount.addEventListener("input",()=>{if(!choosingOffer)form.offerId.value=""});
-        showOffers.onclick=async()=>{showOffers.disabled=true;offerBox.style.display="block";offerBox.textContent="অফার লোড হচ্ছে...";try{const r=await sapi("getRechargeOffers",{provider:form.provider.value},true),offers=r.offers||[];offerBox.innerHTML=offers.length?`<b>অফার সমূহ</b>`+offers.map(o=>`<button type="button" class="btn alt w" data-offer="${esc(o.offerId)}" data-price="${Number(o.price)}" style="margin-top:7px;text-align:left">${esc(o.name)} · ${money(o.price)}<br><small>${esc(o.details||"")}</small></button>`).join(""):'এই অপারেটরের কোনো অফার নেই';offerBox.querySelectorAll("[data-offer]").forEach(btn=>btn.onclick=()=>{choosingOffer=true;form.amount.value=btn.dataset.price;form.offerId.value=btn.dataset.offer;form.querySelectorAll("[data-offer]").forEach(x=>x.classList.remove("active"));btn.classList.add("active");form.amount.dispatchEvent(new Event("input",{bubbles:true}));choosingOffer=false;});}catch(e){offerBox.textContent=e.message}finally{showOffers.disabled=false}};
-        form.provider.onchange=()=>{form.offerId.value="";offerBox.style.display="none";};
-      }else{
-        svBody(`${svBack()}<h3 class="sv-h" style="margin-top:0">${esc(tab)}</h3><form class="sv-form" id="svOrder"><label>${bill?"বিলের ধরন":"মাধ্যম/অপারেটর"}</label><select name="provider" style="width:100%">${svOpts(SV_PROV[tab])}</select>${bill?`<label>বিল/কাস্টমার নম্বর</label><input name="accountNumber" list="svRec" required><datalist id="svRec">${svRecent(tab).map(x=>`<option value="${esc(x)}">`).join("")}</datalist><label>বিলের মাস (ঐচ্ছিক)</label><input name="billMonth" placeholder="যেমন: জানুয়ারি ২০২৭">`:`<label>প্রাপকের মোবাইল নম্বর</label><input name="recipient" type="tel" placeholder="01XXXXXXXXX" list="svRec" required><datalist id="svRec">${svRecent(tab).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}<label>টাকার পরিমাণ</label><input name="amount" type="number" min="1" step="0.01" required><div class="sv-chips">${[50,100,200,500,1000].map(n=>`<button type="button" data-amt="${n}">${n}</button>`).join("")}</div><div class="sv-item" id="svPrev">পরিমাণ লিখুন, ফিসহ মোট এখানে দেখাবে</div><button type="submit" class="btn w" style="margin-top:12px">ওয়ালেট থেকে পাঠান</button></form>`);
+        const pv=document.querySelector("#svOrder [name=provider]"),of=$("svOffer"),am=document.querySelector("#svOrder [name=amount]"),nt=$("svOfferNote"),ch=document.querySelector("#svOrder .sv-chips");
+        const pick=()=>{const o=(svCfg.offers||[]).find(x=>x.id===of.value);if(o){am.value=o.amount;am.readOnly=true;nt.style.display="";nt.innerHTML="🎁 <b>"+esc(o.title)+"</b>"+(o.note?"<br>"+esc(o.note):"");if(ch)ch.style.display="none"}else{am.readOnly=false;nt.style.display="none";if(ch)ch.style.display=""}am.dispatchEvent(new Event("input",{bubbles:true}))};
+        const sync=()=>{const list=(svCfg.offers||[]).filter(o=>o.operator===pv.value);of.innerHTML='<option value="">— নিজের পরিমাণ লিখব —</option>'+list.map(o=>`<option value="${esc(o.id)}">${esc(o.title)} — ${money(o.amount)}</option>`).join("");$("svOfferBox").style.display=list.length?"":"none";pick()};
+        pv.onchange=sync;of.onchange=pick;sync();
       }
-      $("svOrder").onsubmit=async e=>{e.preventDefault();const form=e.target,f=Object.fromEntries(new FormData(form));f.serviceType=tab;if(!confirm("ওয়ালেট থেকে "+f.amount+" টাকা (সঙ্গে ফি থাকলে) কাটা হবে। নিশ্চিত?"))return;const btn=form.querySelector('button[type="submit"]');btn.disabled=true;form.dataset.clientRequestId=form.dataset.clientRequestId||((window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():"req-"+Date.now()+"-"+Math.random().toString(36).slice(2));f.clientRequestId=form.dataset.clientRequestId;try{const d=await svMut("createServiceOrder",f);delete form.dataset.clientRequestId;toast(d.message);svSave(tab,f.recipient||f.accountNumber);svPaint(d.balance);svBody(`${svBack()}<div class="sv-item">✅ ${esc(d.message)}<br>অর্ডার: <b>${esc(d.serviceOrderId)}</b><br>পরিমাণ ${money(d.amount)} + ফি ${money(d.fee)} = <b>${money(d.totalDebit)}</b><br>বাকি ব্যালেন্স: <b>${money(d.balance)}</b></div>`)}catch(x){toast(x.message);btn.disabled=false}};
+      $("svOrder").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.serviceType=tab;if(!confirm("ওয়ালেট থেকে "+f.amount+" টাকা (সঙ্গে ফি থাকলে) কাটা হবে। নিশ্চিত?"))return;const btn=e.target.querySelector("button");btn.disabled=true;try{const d=await svMut("createServiceOrder",f);toast(d.message);svSave(tab,f.recipient||f.accountNumber);svPaint(d.balance);svBody(`${svBack()}<div class="sv-item">✅ ${esc(d.message)}<br>অর্ডার: <b>${esc(d.serviceOrderId)}</b><br>পরিমাণ ${money(d.amount)} + ফি ${money(d.fee)} = <b>${money(d.totalDebit)}</b><br>বাকি ব্যালেন্স: <b>${money(d.balance)}</b></div>`)}catch(x){toast(x.message);btn.disabled=false}};
     }else if(tab==="commission"){
-      const r=await sapi("myCommissionWallet",undefined,true),a=r.transactions||[];
-      svBody(`${svBack()}<h3 class="sv-h" style="margin-top:0">কমিশন ওয়ালেট</h3><div class="sv-grid"><div class="sv-item">মোট আয়<br><b>${money(r.earned)}</b></div><div class="sv-item">উত্তোলিত<br><b>${money(r.withdrawn)}</b></div><div class="sv-item">অপেক্ষমাণ আবেদন<br><b>${money(r.pending)}</b></div><div class="sv-item">উত্তোলনযোগ্য<br><b>${money(r.available)}</b></div></div><form class="sv-form" id="svCommissionWithdraw"><label>উত্তোলনের পরিমাণ</label><input name="amount" type="number" min="1" step="0.01" max="${Number(r.available)||0}" required><label>মাধ্যম</label><select name="method">${svOpts(["বিকাশ","নগদ","রকেট","উপায়"])}</select><label>যে নম্বরে টাকা নেবেন</label><input name="accountNumber" type="tel" placeholder="01XXXXXXXXX" required><button class="btn w">উত্তোলনের আবেদন</button></form><h3 class="sv-h">উত্তোলনের আবেদনসমূহ</h3>${(r.requests||[]).map(x=>`<div class="sv-item">${svBadge(x.status)}<b>${money(x.amount)}</b> · ${esc(x.method)}<br><small>${esc(x.createdAt||"")} · ${esc(x.accountNumber||"")}</small>${x.adminNote?`<br>${esc(x.adminNote)}`:""}</div>`).join("")||'<p class="muted">কোনো উত্তোলনের আবেদন নেই</p>'}<h3 class="sv-h">কমিশনের হিসাব</h3>${a.map(x=>`<div class="sv-item"><b>${x.type==="earned"?"+":"−"}${money(Math.abs(Number(x.amount)||0))}</b> · ${esc(x.note||"কমিশন লেনদেন")}<br><small>${esc(x.createdAt||"")} · ${esc(x.serviceOrderId||"")}</small></div>`).join("")||'<p class="muted">এখনো কোনো কমিশন জমা হয়নি</p>'}`);
-      $("svCommissionWithdraw").onsubmit=async e=>{e.preventDefault();const form=e.target,btn=form.querySelector("button"),f=Object.fromEntries(new FormData(form));btn.disabled=true;form.dataset.clientRequestId=form.dataset.clientRequestId||((window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():"req-"+Date.now()+"-"+Math.random().toString(36).slice(2));f.clientRequestId=form.dataset.clientRequestId;try{const d=await svMut("requestCommissionWithdrawal",f);delete form.dataset.clientRequestId;toast(d.message);svGo("commission")}catch(x){toast(x.message);btn.disabled=false}};
+      const r=await sapi("myCommission",undefined,true);svComm=Number(r.balance)||0;
+      svBody(`${svBack()}<div class="sv-bal"><small>আমার কমিশন ব্যালেন্স</small><b>${money(r.balance)}</b></div><div class="sv-item">মোট অর্জিত কমিশন: <b>${money(r.totalEarned)}</b><br><small>রিচার্জ সম্পন্ন হলে কমিশন যোগ হয়। সর্বনিম্ন উত্তোলন ${money(r.minWithdraw)}</small></div><form class="sv-form" id="svWd"><label>মাধ্যম</label><select name="method" style="width:100%">${svOpts(r.methods||[])}</select><label>যে নম্বরে নিতে চান</label><input name="accountNumber" type="tel" placeholder="01XXXXXXXXX" required><label>উত্তোলনের পরিমাণ</label><input name="amount" type="number" min="1" step="0.01" required><button class="btn w" style="margin-top:12px">উত্তোলনের আবেদন করুন</button></form><h3 class="sv-h">উত্তোলনের আবেদন</h3>${(r.withdrawals||[]).map(x=>`<div class="sv-item">${svBadge(x.status)}<b>${money(x.amount)}</b> · ${esc(x.method)} ${esc(x.accountNumber)}<br><small>${esc(x.createdAt)}</small>${x.adminNote?`<br>নোট: ${esc(x.adminNote)}`:""}</div>`).join("")||'<p class="muted">কোনো আবেদন নেই</p>'}<h3 class="sv-h">কমিশনের হিসাব</h3>${(r.transactions||[]).map(x=>`<div class="sv-item"><b class="${Number(x.amount)<0?"sv-neg":"sv-pos"}">${Number(x.amount)<0?"−":"+"}${money(Math.abs(x.amount))}</b> <small>(ব্যালেন্স ${money(x.balanceAfter)})</small><br>${esc(x.note)}<br><small>${esc(x.createdAt)}</small></div>`).join("")||'<p class="muted">এখনও কমিশন নেই</p>'}`);
+      $("svWd").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(!confirm(f.amount+" টাকা উত্তোলনের আবেদন করবেন?"))return;const btn=e.target.querySelector("button");btn.disabled=true;try{const d=await svMut("requestCommissionWithdraw",f);toast(d.message);svGo("commission")}catch(x){toast(x.message);btn.disabled=false}};
     }else if(tab==="orders"){
       const r=await sapi("myServiceOrders");
-      svBody(`${svBack()}${(r.orders||[]).map(x=>`<div class="sv-item">${svBadge(x.status)}<b>${esc(x.serviceType)} · ${esc(x.provider)}</b><br>${esc(x.recipient||x.accountNumber)} · ${money(x.amount)} (মোট ${money(x.totalDebit)})<br><small>${esc(x.serviceOrderId)} · ${esc(x.createdAt)}</small>${x.adminNote?`<br>অ্যাডমিন: ${esc(x.adminNote)}`:""}<br><button class="btn alt" style="padding:4px 12px;margin-top:6px" data-rcpt="${esc("MSRS রসিদ | "+x.serviceOrderId+" | "+x.serviceType+" ("+x.provider+") | "+(x.recipient||x.accountNumber)+" | ৳"+x.amount+" + ফি ৳"+x.fee+" = ৳"+x.totalDebit+" | অবস্থা: "+x.status+" | "+x.createdAt)}">📋 রসিদ কপি/শেয়ার</button></div>`).join("")||'<p class="muted">কোনো সার্ভিস অর্ডার নেই</p>'}`);
+      svBody(`${svBack()}${(r.orders||[]).map(x=>`<div class="sv-item">${svBadge(x.status)}<b>${esc(x.serviceType)} · ${esc(x.provider)}</b><br>${esc(x.recipient||x.accountNumber)} · ${money(x.amount)} (মোট ${money(x.totalDebit)})${x.offerTitle?`<br>🎁 অফার: ${esc(x.offerTitle)}`:""}${Number(x.commissionAmount)>0?`<br>💎 কমিশন ${money(x.commissionAmount)} (${x.status==="সম্পন্ন"?"যোগ হয়েছে":(x.status==="বাতিল"||x.status==="ফেরত")?"প্রযোজ্য নয়":"সম্পন্ন হলে পাবেন"})`:""}<br><small>${esc(x.serviceOrderId)} · ${esc(x.createdAt)}</small>${x.adminNote?`<br>অ্যাডমিন: ${esc(x.adminNote)}`:""}<br><button class="btn alt" style="padding:4px 12px;margin-top:6px" data-rcpt="${esc("MSRS রসিদ | "+x.serviceOrderId+" | "+x.serviceType+" ("+x.provider+") | "+(x.recipient||x.accountNumber)+" | ৳"+x.amount+" + ফি ৳"+x.fee+" = ৳"+x.totalDebit+" | অবস্থা: "+x.status+" | "+x.createdAt)}">📋 রসিদ কপি/শেয়ার</button></div>`).join("")||'<p class="muted">কোনো সার্ভিস অর্ডার নেই</p>'}`);
     }else if(tab==="ledger"){
       const r=await sapi("myWalletTransactions");
       svBody(`${svBack()}${(r.transactions||[]).map(x=>`<div class="sv-item"><b class="${Number(x.amount)<0?"sv-neg":"sv-pos"}">${Number(x.amount)<0?"−":"+"}${money(Math.abs(x.amount))}</b> <small>(ব্যালেন্স ${money(x.balanceAfter)})</small><br>${esc(x.note)}<br><small>${esc(x.createdAt)}</small></div>`).join("")||'<p class="muted">কোনো লেনদেন নেই</p>'}`);
@@ -857,6 +815,7 @@ document.addEventListener("click",e=>{
   const r=e.target.closest("[data-rcpt]");
   if(r){const t=r.dataset.rcpt;if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast("রসিদ কপি হয়েছে"))}
 });
+function svCommHint(h,amt){if(h!=="রিচার্জ")return"";const pv=document.querySelector("#svOrder [name=provider]"),pct=Number((svCfg.commissionRates||{})[pv&&pv.value])||0;if(!pct)return"";return `<br>💎 কমিশন ${pct}% = <b>${money(Math.round(amt*pct)/100)}</b> (সম্পন্ন হলে যোগ হবে)`}
 document.addEventListener("input",e=>{
   if(e.target.name!=="amount"||!$("svOrder"))return;
   const t=document.querySelector("#svOrder .sv-back")?.dataset?.t;
@@ -865,7 +824,7 @@ document.addEventListener("input",e=>{
   if(!amt){p.className="sv-item";p.textContent="পরিমাণ লিখুন, ফিসহ মোট এখানে দেখাবে";return}
   const out=amt<svCfg.minServiceAmount||amt>svCfg.maxServiceAmount;
   p.className="sv-item"+(tot>svBal||out?" sv-warn":"");
-  p.innerHTML=`পরিমাণ ${money(amt)} + ফি ${money(fee)} = <b>${money(tot)}</b><br>ওয়ালেট: ${money(svBal)}`+(out?`<br>⚠ সীমা ${money(svCfg.minServiceAmount)} – ${money(svCfg.maxServiceAmount)}`:"")+(tot>svBal?`<br>⚠ ব্যালেন্স কম। <button type="button" class="btn alt" style="padding:3px 12px" data-sv="topup">ব্যালেন্স জমা দিন</button>`:"");
+  p.innerHTML=`পরিমাণ ${money(amt)} + ফি ${money(fee)} = <b>${money(tot)}</b><br>ওয়ালেট: ${money(svBal)}`+svCommHint(h,amt)+(out?`<br>⚠ সীমা ${money(svCfg.minServiceAmount)} – ${money(svCfg.maxServiceAmount)}`:"")+(tot>svBal?`<br>⚠ ব্যালেন্স কম। <button type="button" class="btn alt" style="padding:3px 12px" data-sv="topup">ব্যালেন্স জমা দিন</button>`:"");
 });
 </script>
 </body>
