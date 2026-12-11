@@ -208,7 +208,7 @@ const OPS=["GP","Robi","Airtel","Banglalink","Teletalk"];
 const OFFER_SVC="রিচার্জ";
 function offerRow(o,isNew){
   const k=isNew?"new":esc(o.offerId);
-  return `<div class="item" data-offer="${k}"><div class="grid"><select data-f="provider">${OPS.map(x=>`<option${x===o.provider?" selected":""}>${x}</option>`).join("")}</select><input data-f="category" list="catList" placeholder="বিভাগ (যেমন: মিনিট প্যাক)" value="${esc(o.category||"")}"><input data-f="name" placeholder="অফারের নাম (যেমন: ৩০GB ৩০ দিন)" value="${esc(o.name||"")}"><input data-f="price" type="number" min="1" step="0.01" placeholder="টাকা" value="${esc(o.price||"")}"><input data-f="details" placeholder="বিবরণ" value="${esc(o.details||"")}"></div><label><input type="checkbox" data-f="active"${o.active===false||String(o.active).toLowerCase()==="false"?"":" checked"}> চালু</label> <button type="button" class="green" data-save="${k}">${isNew?"যোগ করুন":"সংরক্ষণ"}</button></div>`;
+  return `<div class="item" data-offer="${k}"><div class="grid"><select data-f="provider">${OPS.map(x=>`<option${x===o.provider?" selected":""}>${x}</option>`).join("")}</select><input data-f="category" list="catList" placeholder="বিভাগ (যেমন: মিনিট প্যাক)" value="${esc(o.category||"")}"><input data-f="name" placeholder="অফারের নাম (যেমন: ৩০GB ৩০ দিন)" value="${esc(o.name||"")}"><input data-f="price" type="number" min="1" step="0.01" placeholder="টাকা" value="${esc(o.price||"")}"><input data-f="details" placeholder="বিবরণ" value="${esc(o.details||"")}"></div><label><input type="checkbox" data-f="active"${o.active===false||String(o.active).toLowerCase()==="false"?"":" checked"}> চালু</label> <button type="button" class="green" data-save="${k}">${isNew?"যোগ করুন":"সংরক্ষণ"}</button>${isNew?"":` <button type="button" class="danger" data-odel="${k}">মুছুন</button>`}</div>`;
 }
 function wireOffers(root){
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{
@@ -216,17 +216,35 @@ function wireOffers(root){
     const p={provider:g("provider").value,category:g("category").value,name:g("name").value.trim(),price:g("price").value,details:g("details").value.trim()||"-",active:g("active").checked};
     if(id!=="new")p.offerId=id;
     b.disabled=true;
+    if(!p.name||!(Number(bn2en(p.price))>0)){msg("অফারের নাম ও সঠিক দাম দিন",true);return}
+    p.price=Number(bn2en(p.price));
     try{const z=await digitalApi("adminSaveRechargeOffer",p);msg(z.message);await loadOffers()}catch(e){msg(e.message,true);b.disabled=false}
+  });
+  root.querySelectorAll("[data-odel]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("এই অফারটি মুছবেন?"))return;b.disabled=true;
+    try{const z=await digitalApi("adminDeleteRechargeOffer",{offerId:b.dataset.odel});msg(z.message);await loadOffers()}catch(e){msg(e.message,true);b.disabled=false}
   });
 }
 const bn2en=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
+/* লাইন থেকে দাম বের করা:
+   ১) সংখ্যার পরে টাকা/৳/tk (৫০ টাকা, ৫০৳, 50tk)  ২) সংখ্যার আগে ৳/Tk (৳৫০, Tk 50)
+   ৩) এগুলো না থাকলে — মিনিট/জিবি/দিন ইত্যাদি একক ছাড়া শেষ সংখ্যা।
+   আগে ৩ নম্বরে "৩০ দিন"-এর ৩০-কেও দাম ধরে নিত, ফলে ভুল দাম বসত। */
+const NUM="(\\d[\\d,]*(?:\\.\\d+)?)";
+const CUR_AFTER=new RegExp(NUM+"\\s*(?:টাকায়|টাকায়|টাকা|৳|bdt|taka|tk\\.?|/-)","gi");
+const CUR_BEFORE=new RegExp("(?:৳|bdt|taka|tk\\.?|টাকা)\\s*"+NUM,"gi");
+const UNIT_AFTER=/^\s*(?:মিনিট|মিন|min|জিবি|gb|এমবি|mb|দিন|din|day|ঘণ্টা|ঘন্টা|hour|hr|এসএমএস|sms|সেকেন্ড|sec|পয়সা|পয়সা|%)/i;
 function parseOfferLines(text){
   const ok=[],bad=[];
   String(text||"").split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{
     const en=bn2en(line);let price=null,from=0,to=0;
-    const m=[...en.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(?:টাকা|৳|tk\b|taka\b|\/-)/gi)].pop();
-    if(m){price=m[1];from=m.index;to=m.index+m[0].length}
-    else{const n=[...en.matchAll(/\d+(?:\.\d+)?/g)].pop();if(n&&en.slice(0,n.index).trim()){price=n[0];from=n.index;to=n.index+n[0].length}}
+    const take=m=>{price=m[1];from=m.index;to=m.index+m[0].length};
+    let m=[...en.matchAll(CUR_AFTER)].pop()||[...en.matchAll(CUR_BEFORE)].pop();
+    if(m)take(m);
+    else{
+      const free=[...en.matchAll(/\d[\d,]*(?:\.\d+)?/g)].filter(n=>!UNIT_AFTER.test(en.slice(n.index+n[0].length))&&!/[\d.]$/.test(en.slice(0,n.index)));
+      const n=free.pop();if(n&&(en.slice(0,n.index)+en.slice(n.index+n[0].length)).trim()){price=n[0];from=n.index;to=n.index+n[0].length}
+    }
     const name=(line.slice(0,from)+" "+line.slice(to)).replace(/^[\s\-–—,:|=]+|[\s\-–—,:|=]+$/g,"").replace(/\s+/g," ");
     const pr=Number(String(price).replace(/,/g,""));
     if(price===null||!name||!(pr>0))bad.push(line);else ok.push({name,price:pr});
@@ -243,7 +261,8 @@ async function loadOffers(){
   $("newOffer").innerHTML=offerRow({provider:"GP",active:true},true);wireOffers($("newOffer"));
   $("offersList").textContent="লোড হচ্ছে...";
   try{const r=await digitalApi("adminRechargeOffers"),a=r.offers||[];
-    $("offersList").innerHTML=a.length?a.map(o=>offerRow(o,false)).join(""):"কোনো অফার নেই";wireOffers($("offersList"))}
+    let last="";
+    $("offersList").innerHTML=a.length?a.map(o=>{const g=(o.provider||"")+" · "+(o.category||"অন্যান্য");const h=g!==last?`<h4 style="margin:16px 0 4px">${esc(g)}</h4>`:"";last=g;return h+offerRow(o,false)}).join(""):"কোনো অফার নেই";wireOffers($("offersList"))}
   catch(e){$("offersList").textContent="লোড ব্যর্থ: "+e.message}
 }
 async function loadWithdrawals(){
