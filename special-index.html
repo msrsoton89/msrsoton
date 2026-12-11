@@ -653,6 +653,9 @@ function tab(w){
 }
 $("loginTab").onclick=()=>tab("login");
 $("regTab").onclick=()=>tab("register");
+/* বাংলা কীবোর্ডে টাইপ করা অঙ্ক (০-৯) সঙ্গে সঙ্গে ইংরেজিতে — নইলে PIN-এর pattern না মেলায় লগইন ফর্ম জমাই হতো না */
+const enDigits=v=>String(v??"").replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
+document.addEventListener("input",e=>{const t=e.target;if(!t.matches?.('input[inputmode="numeric"],input[type="tel"]'))return;const v=enDigits(t.value);if(v!==t.value)t.value=v},true);
 const fileData=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(Error("ছবি পড়া যায়নি"));r.readAsDataURL(file)});
 
 $("regPhoto").onchange=async()=>{
@@ -668,7 +671,7 @@ $("registerForm").onsubmit=async e=>{
     const f=$("regPhoto").files[0];
     if(!f)throw Error("নিজের ছবি নির্বাচন করুন");
     if(f.size>2*1024*1024)throw Error("ছবির আকার ২ MB-এর বেশি");
-    const d=await api("register",{name:$("regName").value.trim(),phone:$("regPhone").value.trim(),address:$("regAddress").value.trim(),pin:$("regPin").value,photoData:await fileData(f)});
+    const d=await api("register",{name:$("regName").value.trim(),phone:enDigits($("regPhone").value).trim(),address:$("regAddress").value.trim(),pin:enDigits($("regPin").value).trim(),photoData:await fileData(f)});
     notice(d.message||"নিবন্ধন জমা হয়েছে");
     e.target.reset();$("photoPreview").classList.add("hidden");
   }catch(x){notice(x.message,true)}
@@ -678,7 +681,7 @@ $("loginForm").onsubmit=async e=>{
   e.preventDefault();
   const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;loggingIn=true;
   try{
-    const d=await api("login",{phone:$("phone").value.trim(),pin:$("pin").value});
+    const d=await api("login",{phone:enDigits($("phone").value).trim(),pin:enDigits($("pin").value).trim()});
     await signInWithCustomToken(auth,d.customToken);
     customer=d.customer;e.target.reset();
     showShop();
@@ -779,7 +782,7 @@ async function svGo(tab){
         const OTHER="অন্যান্য",grp=o=>String(o.category||"").trim()||OTHER;
         let offers=[],tok=0;
         const fire=()=>am.dispatchEvent(new Event("input",{bubbles:true}));
-        const clear=()=>{of.value="";am.readOnly=false;nt.style.display="none";if(ch)ch.style.display="";its.querySelectorAll(".sv-offer-item").forEach(x=>x.classList.remove("active"));fire()};
+        const clear=()=>{if(of.value)am.value="";of.value="";am.readOnly=false;nt.style.display="none";if(ch)ch.style.display="";its.querySelectorAll(".sv-offer-item").forEach(x=>x.classList.remove("active"));fire()};
         const choose=o=>{of.value=o.offerId;am.value=o.price;am.readOnly=true;nt.style.display="";nt.innerHTML="🎁 <b>"+esc(o.name)+"</b> — "+money(o.price)+(o.details&&o.details!=="-"?"<br>"+esc(o.details):"")+' <button type="button" id="svOfferClear" class="sv-offer-clear">✕ বাদ দিন</button>';$("svOfferClear").onclick=clear;if(ch)ch.style.display="none";ls.classList.add("hidden");fire()};
         const showCat=c=>{tabs.querySelectorAll(".sv-offer-tab").forEach(x=>x.classList.toggle("active",x.dataset.cat===c));its.innerHTML=offers.filter(o=>grp(o)===c).map(o=>`<button type="button" class="sv-offer-item${of.value===o.offerId?" active":""}" data-id="${esc(o.offerId)}"><span>${esc(o.name)}${o.details&&o.details!=="-"?`<small>${esc(o.details)}</small>`:""}</span><b>${money(o.price)}</b></button>`).join("")};
         its.onclick=e=>{const b=e.target.closest("[data-id]");if(!b)return;const o=offers.find(x=>x.offerId===b.dataset.id);if(o){choose(o);its.querySelectorAll(".sv-offer-item").forEach(x=>x.classList.toggle("active",x===b))}};
