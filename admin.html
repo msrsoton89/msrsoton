@@ -11,6 +11,34 @@ body{background:#f4f7f7}header{background:linear-gradient(120deg,#0b4f4a,#0f766e
 /* ডিজিটাল সেবা */
 .digital-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.digital-stats>div{background:#fff;border-radius:12px;padding:13px;border-top:4px solid #0f766e;box-shadow:0 6px 24px #0f172a0d}.digital-stats b{display:block;font-size:22px;margin-top:5px}.digital-money{font-weight:bold;color:#0f766e}.digital-label{display:block;font-size:14px;color:#475569;margin-top:7px}.digital-badge{display:inline-block;background:#e6f4f1;color:#0f766e;border-radius:20px;padding:5px 9px;font-size:12px}
 @media(max-width:600px){.digital-stats{grid-template-columns:1fr 1fr}}
+
+.offer-group{background:#fff;border:1px solid #dbe5e4;border-radius:12px;margin:9px 0;overflow:hidden}
+.offer-group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;font-weight:700;color:#134e4a;background:#f0fdfa}
+.offer-group>summary::-webkit-details-marker{display:none}
+.offer-group>summary:after{content:"＋";font-size:18px;color:#0f766e;margin-left:6px}
+.offer-group[open]>summary:after{content:"−"}
+.offer-count{font-size:12px;font-weight:500;color:#475569;white-space:nowrap}
+.offer-group-body{padding:4px 10px 10px}
+.offer-group-body .item{margin:9px 0}
+
+.offer-edit{border:1px solid #e5e7eb;border-radius:9px;margin:5px 0;background:#fff;overflow:hidden}
+.offer-edit>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;min-height:42px}
+.offer-edit>summary::-webkit-details-marker{display:none}
+.offer-edit-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.offer-edit-meta{font-size:12px;color:#64748b;white-space:nowrap}
+.offer-edit-cta{font-size:12px;color:#0f766e;background:#e6f4f1;border-radius:6px;padding:4px 7px}
+.offer-edit[open]>summary{background:#f0fdfa;border-bottom:1px solid #e5e7eb}
+.offer-edit-panel{padding:7px 9px 8px}
+.offer-edit-fields{display:grid;grid-template-columns:1fr 1fr;gap:5px 7px}
+.offer-edit-fields input,.offer-edit-fields select{padding:7px 8px;margin:2px 0;font-size:13px;min-width:0;height:35px}
+.offer-edit-fields input[data-f="name"],.offer-edit-fields input[data-f="details"]{grid-column:1/-1}
+.offer-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px}
+.offer-edit-actions label{display:flex;align-items:center;gap:5px}
+.offer-edit-actions label input{width:auto;margin:0}
+.offer-edit-buttons button{padding:6px 10px;font-size:12px;margin:1px}
+.offer-group-body{padding:3px 6px 7px}
+.offer-group-body .offer-edit{margin:4px 0}
+@media(max-width:600px){.offer-edit>summary{padding:8px;gap:6px}.offer-edit-name{font-size:12px}.offer-edit-meta{font-size:11px}.offer-edit-fields{gap:4px 6px}}
 </style></head><body>
 <header><div class="wrap"><div><strong style="font-size:24px">msrs. Admin</strong><div class="small" style="color:#cbd5e1">আলাদা অ্যাডমিন কন্ট্রোল প্যানেল</div></div><button id="logoutBtn" class="hidden">লগআউট</button></div></header>
 <main><div class="box" id="loginBox"><h2>অ্যাডমিন লগইন</h2><p class="small">শুধু অনুমোদিত অ্যাডমিন অ্যাকাউন্ট দিয়ে লগইন করুন।</p><form id="loginForm"><input id="email" type="email" placeholder="অ্যাডমিন ইমেইল" required><input id="password" type="password" placeholder="পাসওয়ার্ড" required><button style="width:100%">লগইন</button></form><div id="loginError"></div></div>
@@ -208,7 +236,20 @@ const OPS=["GP","Robi","Airtel","Banglalink","Teletalk"];
 const OFFER_SVC="রিচার্জ";
 function offerRow(o,isNew){
   const k=isNew?"new":esc(o.offerId);
-  return `<div class="item" data-offer="${k}"><div class="grid"><select data-f="provider">${OPS.map(x=>`<option${x===o.provider?" selected":""}>${x}</option>`).join("")}</select><input data-f="category" list="catList" placeholder="বিভাগ (যেমন: মিনিট প্যাক)" value="${esc(o.category||"")}"><input data-f="name" placeholder="অফারের নাম (যেমন: ৩০GB ৩০ দিন)" value="${esc(o.name||"")}"><input data-f="price" type="number" min="1" step="0.01" placeholder="টাকা" value="${esc(o.price||"")}"><input data-f="details" placeholder="বিবরণ" value="${esc(o.details||"")}"></div><label><input type="checkbox" data-f="active"${o.active===false||String(o.active).toLowerCase()==="false"?"":" checked"}> চালু</label> <button type="button" class="green" data-save="${k}">${isNew?"যোগ করুন":"সংরক্ষণ"}</button>${isNew?"":` <button type="button" class="danger" data-odel="${k}">মুছুন</button>`}</div>`;
+  const fields=`<div class="${isNew?"grid":"offer-edit-fields"}">
+    <select data-f="provider">${OPS.map(x=>`<option${x===o.provider?" selected":""}>${x}</option>`).join("")}</select>
+    <input data-f="category" list="catList" placeholder="বিভাগ (যেমন: মিনিট প্যাক)" value="${esc(o.category||"")}">
+    <input data-f="name" placeholder="অফারের নাম" value="${esc(o.name||"")}">
+    <input data-f="price" type="number" min="1" step="0.01" placeholder="টাকা" value="${esc(o.price||"")}">
+    <input data-f="details" placeholder="বিবরণ" value="${esc(o.details||"")}">
+  </div>
+  <div class="offer-edit-actions"><label><input type="checkbox" data-f="active"${o.active===false||String(o.active).toLowerCase()==="false"?"":" checked"}> চালু</label>
+  <span class="offer-edit-buttons"><button type="button" class="green" data-save="${k}">${isNew?"যোগ করুন":"সংরক্ষণ"}</button>${isNew?"":` <button type="button" class="danger" data-odel="${k}">মুছুন</button>`}</span></div>`;
+  if(isNew)return `<div class="item" data-offer="${k}">${fields}</div>`;
+  return `<details class="offer-edit" data-offer="${k}">
+    <summary><span class="offer-edit-name">${esc(o.name||"নাম নেই")}</span><span class="offer-edit-meta">${money(o.price)} · ${o.active===false||String(o.active).toLowerCase()==="false"?"বন্ধ":"চালু"}</span><span class="offer-edit-cta">এডিট</span></summary>
+    <div class="offer-edit-panel">${fields}</div>
+  </details>`;
 }
 function wireOffers(root){
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{
@@ -263,7 +304,11 @@ async function loadOffers(){
   try{const r=await digitalApi("adminRechargeOffers"),a=r.offers||[];
     const groups=new Map();
     a.forEach(o=>{const key=(o.provider||"অন্যান্য")+" · "+(o.category||"অন্যান্য");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o)});
-    $("offersList").innerHTML=groups.size?[...groups.entries()].map(([group,items])=>`<details class="item" open style="margin:10px 0"><summary style="cursor:pointer;font-weight:700;padding:4px 0">${esc(group)} — ${items.length}টি অফার</summary><div style="margin-top:10px">${items.map(o=>offerRow(o,false)).join("")}</div></details>`).join(""):"কোনো অফার নেই";
+    const total=a.length;
+    $("offersList").innerHTML=groups.size?`<p class="small">মোট ${total}টি অফার · বিভাগে চাপ দিলে অফারগুলো দেখা যাবে।</p>`+[...groups.entries()].map(([group,items])=>{
+      const active=items.filter(o=>o.active!==false&&String(o.active).toLowerCase()!=="false").length;
+      return `<details class="offer-group"><summary><span>${esc(group)}</span><span class="offer-count">${items.length}টি · চালু ${active}টি</span></summary><div class="offer-group-body">${items.map(o=>offerRow(o,false)).join("")}</div></details>`
+    }).join(""):"কোনো অফার নেই";
     wireOffers($("offersList"))}
   catch(e){$("offersList").textContent="লোড ব্যর্থ: "+e.message}
 }
