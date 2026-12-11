@@ -216,7 +216,7 @@ function wireOffers(root){
     const p={provider:g("provider").value,category:g("category").value,name:g("name").value.trim(),price:g("price").value,details:g("details").value.trim()||"-",active:g("active").checked};
     if(id!=="new")p.offerId=id;
     b.disabled=true;
-    if(!p.name||!(Number(bn2en(p.price))>0)){msg("অফারের নাম ও সঠিক দাম দিন",true);return}
+    if(!p.name||!(Number(bn2en(p.price))>0)){msg("অফারের নাম ও সঠিক দাম দিন",true);b.disabled=false;return}
     p.price=Number(bn2en(p.price));
     try{const z=await digitalApi("adminSaveRechargeOffer",p);msg(z.message);await loadOffers()}catch(e){msg(e.message,true);b.disabled=false}
   });
@@ -261,8 +261,10 @@ async function loadOffers(){
   $("newOffer").innerHTML=offerRow({provider:"GP",active:true},true);wireOffers($("newOffer"));
   $("offersList").textContent="লোড হচ্ছে...";
   try{const r=await digitalApi("adminRechargeOffers"),a=r.offers||[];
-    let last="";
-    $("offersList").innerHTML=a.length?a.map(o=>{const g=(o.provider||"")+" · "+(o.category||"অন্যান্য");const h=g!==last?`<h4 style="margin:16px 0 4px">${esc(g)}</h4>`:"";last=g;return h+offerRow(o,false)}).join(""):"কোনো অফার নেই";wireOffers($("offersList"))}
+    const groups=new Map();
+    a.forEach(o=>{const key=(o.provider||"অন্যান্য")+" · "+(o.category||"অন্যান্য");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o)});
+    $("offersList").innerHTML=groups.size?[...groups.entries()].map(([group,items])=>`<details class="item" open style="margin:10px 0"><summary style="cursor:pointer;font-weight:700;padding:4px 0">${esc(group)} — ${items.length}টি অফার</summary><div style="margin-top:10px">${items.map(o=>offerRow(o,false)).join("")}</div></details>`).join(""):"কোনো অফার নেই";
+    wireOffers($("offersList"))}
   catch(e){$("offersList").textContent="লোড ব্যর্থ: "+e.message}
 }
 async function loadWithdrawals(){
