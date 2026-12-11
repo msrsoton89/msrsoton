@@ -41,91 +41,40 @@ body{background:#f4f7f7}header{background:linear-gradient(120deg,#0b4f4a,#0f766e
     <button type="button" class="active" data-digital-tab="overview">সারসংক্ষেপ</button>
     <button type="button" data-digital-tab="topups">ওয়ালেট জমা</button>
     <button type="button" data-digital-tab="orders">সেবা অর্ডার</button>
-    <button type="button" data-digital-tab="offers">রিচার্জ অফার</button>
-    <button type="button" data-digital-tab="commission">কমিশন উত্তোলন</button>
-    <button type="button" data-digital-tab="settings">ফি ও কমিশন</button>
-    <button type="button" data-digital-tab="ledger">লেনদেন</button>
+    <button type="button" data-digital-tab="settings">ফি ও সীমা</button>
+    <button type="button" data-digital-tab="offers">অফার ও কমিশন</button>
+<button type="button" data-digital-tab="withdrawals">কমিশন উত্তোলন</button>
+<button type="button" data-digital-tab="ledger">লেনদেন</button>
     <button type="button" data-digital-tab="complaints">অভিযোগ</button>
     <button type="button" data-digital-tab="notify">নোটিফিকেশন</button>
   </div>
   <section id="digital-overview" class="box"><h3>ডিজিটাল সেবা ড্যাশবোর্ড</h3><button type="button" id="refreshAll">সব তথ্য রিফ্রেশ</button><div id="overviewData">লোড হয়নি।</div></section>
   <section id="digital-topups" class="box hidden"><h3>ওয়ালেট জমার অনুরোধ</h3><button type="button" id="refreshTopups">রিফ্রেশ</button><div id="topupsList">লোড হয়নি।</div></section>
   <section id="digital-orders" class="box hidden"><h3>ডিজিটাল সেবা অর্ডার</h3><div class="grid"><input id="serviceSearch" type="search" placeholder="অর্ডার ID, নাম বা ফোন খুঁজুন"><select id="serviceFilter"><option value="">সব অবস্থা</option><option value="নতুন">নতুন</option><option value="যাচাই হচ্ছে">যাচাই হচ্ছে</option><option value="প্রক্রিয়াধীন">প্রক্রিয়াধীন</option><option value="সম্পন্ন">সম্পন্ন</option><option value="বাতিল">বাতিল</option><option value="ফেরত">ফেরত</option></select></div><button type="button" id="refreshOrders">রিফ্রেশ</button><div id="digitalOrdersList">লোড হয়নি।</div></section>
-  <section id="digital-offers" class="box hidden"><h3>রিচার্জ অফার ব্যবস্থাপনা</h3><form id="rechargeOfferForm" class="grid"><input type="hidden" id="offerId"><label>অপারেটর<select id="offerProvider"><option>GP</option><option>Robi</option><option>Airtel</option><option>Banglalink</option><option>Teletalk</option></select></label><label>অফারের নাম<input id="offerName" required placeholder="যেমন: ১০ জিবি ইন্টারনেট"></label><label>অফারের মূল্য (টাকা)<input id="offerPrice" type="number" min="1" step="0.01" required></label><label>প্যাকের বিবরণ<input id="offerDetails" required placeholder="ডাটা/মিনিট/SMS ও মেয়াদ"></label><label><input id="offerActive" type="checkbox" checked> অফার চালু</label><button type="submit" class="green">অফার সংরক্ষণ</button><button type="button" id="offerClear" class="mutedbtn">নতুন অফার</button></form><button type="button" id="refreshOffers">অফার রিফ্রেশ</button><div id="rechargeOffersList">লোড হয়নি।</div></section>
-  <section id="digital-commission" class="box hidden"><h3>কমিশন উত্তোলনের আবেদন</h3><button type="button" id="refreshCommissionRequests">রিফ্রেশ</button><div id="commissionRequestsList">লোড হয়নি।</div></section>
-  <section id="digital-settings" class="box hidden"><h3>সেবার ফি, সীমা ও কমিশন</h3><p class="small">রিচার্জের সব অপারেটরে একই কমিশন শতাংশ কার্যকর হবে। ০ দিলে কমিশন বন্ধ থাকবে।</p><p class="small">ব্যাকএন্ডে সংরক্ষিত সেটিংস লোড করে পরিবর্তন করুন।</p><button type="button" id="loadSettings" class="mutedbtn">সেটিংস লোড</button><div id="settingsFields"></div><button type="button" id="saveSettings" class="green">সেটিংস সংরক্ষণ</button></section>
-  <section id="digital-complaints" class="box hidden"><h3>গ্রাহকের অভিযোগ</h3><button type="button" id="refreshComplaints">রিফ্রেশ</button><div id="complaintsList">লোড হয়নি।</div></section>
+  <section id="digital-settings" class="box hidden"><h3>সেবার ফি ও সীমা</h3><p class="small">ব্যাকএন্ডে সংরক্ষিত সেটিংস লোড করে পরিবর্তন করুন।</p><button type="button" id="loadSettings" class="mutedbtn">সেটিংস লোড</button><div id="settingsFields"></div><button type="button" id="saveSettings" class="green">সেটিংস সংরক্ষণ</button></section>
+  <section id="digital-offers" class="box hidden"><h3>রিচার্জ অফার ও কমিশন</h3><p class="small">অপারেটর অনুযায়ী অফার যোগ করুন। কমিশন % দিলে গ্রাহক প্রতিটি সম্পন্ন রিচার্জে সেই হারে কমিশন পাবে (০ = কমিশন নেই)।</p><div id="offersEditor">লোড হয়নি।</div><button type="button" id="saveOffers" class="green">অফার ও কমিশন সংরক্ষণ</button></section>
+<section id="digital-withdrawals" class="box hidden"><h3>কমিশন উত্তোলনের আবেদন</h3><button type="button" id="refreshWithdrawals">রিফ্রেশ</button><div id="withdrawalsList">লোড হয়নি।</div></section>
+<section id="digital-complaints" class="box hidden"><h3>গ্রাহকের অভিযোগ</h3><button type="button" id="refreshComplaints">রিফ্রেশ</button><div id="complaintsList">লোড হয়নি।</div></section>
   <section id="digital-notify" class="box hidden"><h3>সার্ভিস নোটিফিকেশন পাঠান</h3><form id="svNotifyForm"><select id="svNotifyTo"><option value="ALL">সব গ্রাহক</option></select><input id="svNotifyTitle" placeholder="শিরোনাম" required><textarea id="svNotifyMsg" placeholder="বার্তা" rows="3" required></textarea><button>পাঠান</button></form></section>
   <section id="digital-ledger" class="box hidden"><h3>ওয়ালেট লেনদেনের হিসাব</h3><button type="button" id="refreshLedger">রিফ্রেশ</button><div id="ledgerList">লোড হয়নি।</div></section>
 </section>
 </div></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,collection,getDocs,addDoc,updateDoc,deleteDoc,doc,serverTimestamp,deleteField}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomain:"msrs-59437.firebaseapp.com",projectId:"msrs-59437",storageBucket:"msrs-59437.firebasestorage.app",messagingSenderId:"1086790169916",appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"};
 const ADMIN_UID="PxtD9mTX67hO0O6gB3Dl0h3P2Ty2";
 const BACKEND_URL="https://script.google.com/macros/s/AKfycbwtbrwvnjJbEgmPDJtDjZIkJpawwLjihcJhPFDbytJkWGMtjWJSlpPEX4ID4mnpzMrEuQ/exec";
 const SPECIAL_BACKEND_URL="https://script.google.com/macros/s/AKfycbxvVfCUtsv7LOqTolC9pKjv4sLudo0F1ue7MgIDSk_c6SsQ4PwnDCPUADxWGp_5ZaBL9w/exec";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
-const authReady=setPersistence(auth,browserLocalPersistence);
-let admin=null;
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let admin=null;
 const money=n=>"৳"+Number(n||0).toLocaleString("en-US"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const has=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
 function msg(t,error=false){$("message").textContent=t;$("message").style.background=error?"#fee2e2":"#dcfce7";$("message").style.color=error?"#991b1b":"#166534"}
-async function api(action,payload={}){
-  await authReady;
-  if(!admin||admin.uid!==ADMIN_UID)throw Error("অ্যাডমিন লগইন নেই");
-  const idToken=await admin.getIdToken();
-  const r=await fetch(BACKEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload,idToken})});
-  return r.json();
-}
+async function api(action,payload={}){const idToken=await admin.getIdToken(true);const r=await fetch(BACKEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload,idToken})});return r.json()}
 function imageUrl(raw){if(!raw)return"";const u=String(raw).trim(),m=u.match(/drive\.google\.com\/file\/d\/([^/]+)/),n=u.match(/[?&]id=([^&]+)/),id=m?.[1]||n?.[1];return id?"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w400":u}
-$("loginForm").onsubmit=async e=>{
-  e.preventDefault();
-  const button=e.target.querySelector('button[type="submit"]')||e.target.querySelector("button");
-  if(button)button.disabled=true;
-  $("loginError").textContent="";
-  try{
-    await authReady;
-    await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
-  }catch(x){
-    $("loginError").textContent="লগইন ব্যর্থ: "+(x.message||"অজানা সমস্যা");
-  }finally{if(button)button.disabled=false;}
-};
-onAuthStateChanged(auth,async u=>{
-  try{
-    await authReady;
-    admin=u;
-    if(!u){
-      $("loginBox").classList.remove("hidden");
-      $("dashboard").classList.add("hidden");
-      $("logoutBtn").classList.add("hidden");
-      return;
-    }
-    if(u.uid!==ADMIN_UID){
-      admin=null;
-      $("loginError").textContent="এই অ্যাকাউন্ট অ্যাডমিন অনুমোদিত নয়।";
-      $("loginBox").classList.remove("hidden");
-      $("dashboard").classList.add("hidden");
-      $("logoutBtn").classList.add("hidden");
-      await signOut(auth);
-      return;
-    }
-    $("loginError").textContent="";
-    $("loginBox").classList.add("hidden");
-    $("dashboard").classList.remove("hidden");
-    $("logoutBtn").classList.remove("hidden");
-    loadPayments();loadProducts();loadCustomers();loadOrders();loadStock();loadNotify();loadCategories();loadSpecialCustomers();loadSpecialProducts();loadSpecialOrders();
-  }catch(e){
-    console.error("Auth state error:",e);
-    admin=null;
-    $("loginError").textContent="অ্যাডমিন যাচাই করতে সমস্যা হয়েছে: "+(e.message||"অজানা সমস্যা");
-    $("loginBox").classList.remove("hidden");
-    $("dashboard").classList.add("hidden");
-    $("logoutBtn").classList.add("hidden");
-  }
-});
+$("loginForm").onsubmit=async e=>{e.preventDefault();$("loginError").textContent="";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(x){$("loginError").textContent="লগইন ব্যর্থ: "+x.message}};
+onAuthStateChanged(auth,u=>{admin=u;if(!u){$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logoutBtn").classList.add("hidden");return}if(u.uid!==ADMIN_UID){signOut(auth);$("loginError").textContent="এই অ্যাকাউন্ট অ্যাডমিন অনুমোদিত নয়।";return}$("loginBox").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");loadPayments();loadProducts();loadCustomers();loadOrders();loadStock();loadNotify();loadCategories();loadSpecialCustomers();loadSpecialProducts();loadSpecialOrders()});
 $("logoutBtn").onclick=()=>signOut(auth);
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["payments","products","categories","customers","orders","stock","notify","special","digital"].forEach(t=>$(`tab-${t}`).classList.toggle("hidden",t!==b.dataset.tab));if(b.dataset.tab==="digital")loadDigitalAll()});
 async function loadPayments(){if(admin?.uid!==ADMIN_UID)return;$("paymentsList").textContent="লোড হচ্ছে...";try{const r=await api("adminPayments");if(!r.success)throw Error(r.message);const pending=(r.payments||[]).filter(x=>x.status==="pending");$("sPay").textContent=pending.length;$("paymentsList").innerHTML=pending.length?pending.map(x=>`<div class="payment"><b>${esc(String(x.method||"").toUpperCase())} · ${money(x.amount)}</b><p>অর্ডার: ${esc(x.orderId)}<br>TrxID: <b>${esc(x.trxId)}</b><br>প্রেরকের নম্বর: ${esc(x.senderPhone)}<br>জমা: ${esc(x.createdAt||"")}</p><button data-review="${esc(x.trxHash)}" data-status="approved" class="green">টাকা পেয়েছি — অনুমোদন</button><button data-review="${esc(x.trxHash)}" data-status="rejected" class="danger">বাতিল</button></div>`).join(""):'কোনো অপেক্ষমাণ পেমেন্ট নেই।';$("paymentsList").querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{if(b.dataset.status==="approved"&&!confirm("পেমেন্ট অ্যাপে TrxID ও টাকার পরিমাণ মিলিয়ে টাকা পেয়েছেন নিশ্চিত?"))return;b.disabled=true;try{const z=await api("adminReviewPayment",{trxHash:b.dataset.review,status:b.dataset.status});if(!z.success)throw Error(z.message);msg(z.message);loadPayments();loadOrders()}catch(e){msg(e.message,true);b.disabled=false}})}catch(e){$("paymentsList").textContent="পেমেন্ট লোড ব্যর্থ: "+e.message}}
@@ -195,13 +144,10 @@ $("reloadPayments").onclick=loadPayments;$("reloadProducts").onclick=loadProduct
 
 // বিশেষ গ্রাহকের API সম্পূর্ণ আলাদা Apps Script Web App-এ চলে।
 async function specialApi(action,payload={}){
-  await authReady;
   if(admin?.uid!==ADMIN_UID)throw Error("অ্যাডমিন অনুমতি নেই");
-  const idToken=await admin.getIdToken();
+  const idToken=await admin.getIdToken(true);
   const r=await fetch(SPECIAL_BACKEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...payload,idToken})});
-  const d=await r.json();
-  if(!d.success)throw Error(d.message||"বিশেষ গ্রাহক API ব্যর্থ");
-  return d;
+  const d=await r.json();if(!d.success)throw Error(d.message||"বিশেষ গ্রাহক API ব্যর্থ");return d;
 }
 function spView(name){["customers","products","orders"].forEach(x=>$(`special-${x}`).classList.toggle("hidden",x!==name));document.querySelectorAll("[data-special-view]").forEach(b=>b.classList.toggle("active",b.dataset.specialView===name));}
 document.querySelectorAll("[data-special-view]").forEach(b=>b.onclick=()=>spView(b.dataset.specialView));
@@ -221,7 +167,7 @@ $("spReloadCustomers").onclick=loadSpecialCustomers;$("spReloadProducts").onclic
 // -------------------- ডিজিটাল সেবা (একই অ্যাডমিন লগইন) --------------------
 let digitalOrders=[],digitalSettings={};
 async function digitalApi(action,payload={}){return await specialApi(action,payload)}
-function digitalView(name){["overview","topups","orders","offers","commission","settings","ledger","complaints","notify"].forEach(x=>$(`digital-${x}`).classList.toggle("hidden",x!==name));document.querySelectorAll("[data-digital-tab]").forEach(b=>b.classList.toggle("active",b.dataset.digitalTab===name));}
+function digitalView(name){["overview","topups","orders","settings","offers","withdrawals","ledger","complaints","notify"].forEach(x=>$(`digital-${x}`).classList.toggle("hidden",x!==name));document.querySelectorAll("[data-digital-tab]").forEach(b=>b.classList.toggle("active",b.dataset.digitalTab===name));}
 document.querySelectorAll("[data-digital-tab]").forEach(b=>b.onclick=()=>digitalView(b.dataset.digitalTab));
 
 /* অভিযোগের উত্তর ও সার্ভিস নোটিফিকেশন */
@@ -237,28 +183,51 @@ async function loadNotifyTargets(){
 }
 $("refreshComplaints").onclick=loadComplaints;
 $("svNotifyForm").onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;try{const z=await digitalApi("adminSendServiceNotification",{customerId:$("svNotifyTo").value,title:$("svNotifyTitle").value,message:$("svNotifyMsg").value});msg(z.message);e.target.reset()}catch(x){msg(x.message,true)}b.disabled=false};
-document.querySelectorAll("[data-digital-tab]").forEach(b=>{if(b.dataset.digitalTab==="complaints")b.addEventListener("click",loadComplaints);if(b.dataset.digitalTab==="notify")b.addEventListener("click",loadNotifyTargets);if(b.dataset.digitalTab==="offers")b.addEventListener("click",loadRechargeOffers);if(b.dataset.digitalTab==="commission")b.addEventListener("click",loadCommissionRequests)});
+document.querySelectorAll("[data-digital-tab]").forEach(b=>{if(b.dataset.digitalTab==="complaints")b.addEventListener("click",loadComplaints);if(b.dataset.digitalTab==="notify")b.addEventListener("click",loadNotifyTargets)});
 function digitalNotice(t,bad=false){msg(t,bad)}
 async function loadDigitalDashboard(){try{const [r,wr,so,cr]=await Promise.all([digitalApi("adminDigitalDashboard"),digitalApi("adminWalletRequests"),digitalApi("adminServiceOrders"),digitalApi("adminServiceComplaints")]);const d=r.dashboard||r.data||r,requests=wr.requests||[],ordersList=so.orders||[],complaintList=cr.complaints||[],pending=requests.filter(x=>x.status==="অপেক্ষমাণ").length,openComplaints=complaintList.filter(x=>x.status!=="সমাধান হয়েছে").length;$("statRequests").textContent=requests.length;$("statPending").textContent=pending;$("statOrders").textContent=ordersList.length;$("statComplaints").textContent=openComplaints;$("overviewData").innerHTML=`<div class="item"><b>ওয়ালেট অনুরোধ</b><p>মোট: ${requests.length} · অপেক্ষমাণ: ${pending}</p></div><div class="item"><b>সেবা অর্ডার</b><p>মোট: ${ordersList.length} · অপেক্ষমাণ: ${Number(d.pendingOrders||0)}</p></div><div class="item"><b>ওয়ালেটের মোট দায়</b><p>${money(d.balanceLiability||0)}</p></div><div class="item"><b>অনুমোদিত গ্রাহক</b><p>${Number(d.customers||0)}</p></div><div class="item"><b>অভিযোগ</b><p>খোলা: ${openComplaints}</p></div>`}catch(e){$("overviewData").textContent="ড্যাশবোর্ড লোড হয়নি: "+e.message}}
 async function loadDigitalTopups(){$("topupsList").textContent="লোড হচ্ছে...";try{const r=await digitalApi("adminWalletRequests"),a=r.requests||r.walletRequests||[];$("statRequests").textContent=a.length;$("statPending").textContent=a.filter(x=>["pending","নতুন","অপেক্ষমাণ"].includes(String(x.status||"").toLowerCase())).length;$("topupsList").innerHTML=a.length?a.slice().reverse().map(x=>{const id=x.requestId||x.id||"",status=x.status||"pending";return `<div class="item"><b>${esc(x.customerName||x.name||"গ্রাহক")}</b><p>ফোন: ${esc(x.phone||x.customerPhone||"—")}<br>পরিমাণ: <span class="digital-money">${money(x.amount)}</span><br>মাধ্যম: ${esc(x.method||x.provider||"—")}<br>প্রেরকের নম্বর: ${esc(x.senderPhone||"—")}<br>TrxID: <b>${esc(x.trxId||"—")}</b></p><p>অবস্থা: <span class="digital-badge">${esc(status)}</span> <span class="small">${esc(x.createdAt||"")}</span></p>${["pending","নতুন","অপেক্ষমাণ"].includes(String(status).toLowerCase())?`<div class="row"><button class="green" data-dtopup="${esc(id)}" data-status="approved">যাচাই করে জমা দিন</button><button class="danger" data-dtopup="${esc(id)}" data-status="rejected">প্রত্যাখ্যান</button></div>`:""}</div>`}).join(""):"কোনো ওয়ালেট অনুরোধ নেই";$("topupsList").querySelectorAll("[data-dtopup]").forEach(b=>b.onclick=async()=>{const id=b.dataset.dtopup,status=b.dataset.status;if(!id)return digitalNotice("অনুরোধের ID পাওয়া যায়নি",true);if(!confirm(status==="approved"?"লেনদেন যাচাই করে ওয়ালেটে টাকা যোগ নিশ্চিত?":"অনুরোধটি প্রত্যাখ্যান করবেন?"))return;b.disabled=true;try{const z=await digitalApi("adminReviewWalletRequest",{requestId:id,decision:status==="approved"?"approve":"reject"});digitalNotice(z.message||"অনুরোধ হালনাগাদ হয়েছে");await Promise.all([loadDigitalTopups(),loadDigitalDashboard(),loadDigitalLedger()])}catch(e){digitalNotice(e.message,true);b.disabled=false}})}catch(e){$("topupsList").textContent="ওয়ালেট অনুরোধ লোড হয়নি: "+e.message}}
 function visibleDigitalOrders(){const q=$("serviceSearch").value.trim().toLowerCase(),f=$("serviceFilter").value;return digitalOrders.filter(o=>(!f||o.status===f)&&(`${o.serviceOrderId||o.orderId||o.id||""} ${o.customerName||o.name||""} ${o.phone||""} ${o.serviceType||o.service||""}`).toLowerCase().includes(q))}
-function renderDigitalOrders(){const a=visibleDigitalOrders();$("digitalOrdersList").innerHTML=a.length?a.slice().reverse().map(o=>{const id=o.serviceOrderId||o.orderId||o.id,status=o.status||"নতুন";return `<div class="item"><b>${esc(o.serviceName||o.serviceType||o.service||"সেবা")} · ${esc(id)}</b><p>গ্রাহক: ${esc(o.customerName||o.name||"—")} · ${esc(o.phone||"—")}<br>পরিমাণ: ${money(o.amount)} · ফি: ${money(o.fee)} · মোট: <b>${money(o.totalDebit??o.total??(Number(o.amount||0)+Number(o.fee||0)))}</b><br>সেবার তথ্য: ${esc(o.details||o.recipient||o.accountNumber||o.provider||"—")}</p><p>${esc(o.note||"")}<br>অবস্থা: <span class="digital-badge">${esc(status)}</span> <span class="small">${esc(o.createdAt||"")}</span></p>${!["সম্পন্ন","বাতিল","ফেরত","completed","cancelled","refunded"].includes(String(status).toLowerCase())?`<div class="grid"><select data-dorder-status="${esc(id)}">${["নতুন","যাচাই হচ্ছে","প্রক্রিয়াধীন","সম্পন্ন","বাতিল","ফেরত"].map(s=>`<option${s===status?" selected":""}>${s}</option>`).join("")}</select><button data-dorder-save="${esc(id)}">অবস্থা সংরক্ষণ</button></div>`:""}</div>`}).join(""):"কোনো সেবা অর্ডার নেই";$("digitalOrdersList").querySelectorAll("[data-dorder-save]").forEach(b=>b.onclick=async()=>{const id=b.dataset.dorderSave,sel=$("digitalOrdersList").querySelector(`[data-dorder-status="${CSS.escape(id)}"]`);if(!sel)return;if(["বাতিল","ফেরত"].includes(sel.value)&&!confirm("এই অর্ডারের অবস্থা পরিবর্তন করবেন? ফেরত একবারই কার্যকর হওয়া উচিত।"))return;b.disabled=true;try{const z=await digitalApi("adminUpdateServiceOrder",{serviceOrderId:id,status:sel.value});digitalNotice(z.message||"অর্ডার হালনাগাদ হয়েছে");await Promise.all([loadDigitalOrders(),loadDigitalDashboard(),loadDigitalLedger()])}catch(e){digitalNotice(e.message,true);b.disabled=false}})}
+function renderDigitalOrders(){const a=visibleDigitalOrders();$("digitalOrdersList").innerHTML=a.length?a.slice().reverse().map(o=>{const id=o.serviceOrderId||o.orderId||o.id,status=o.status||"নতুন";return `<div class="item"><b>${esc(o.serviceName||o.serviceType||o.service||"সেবা")} · ${esc(id)}</b><p>গ্রাহক: ${esc(o.customerName||o.name||"—")} · ${esc(o.phone||"—")}<br>পরিমাণ: ${money(o.amount)} · ফি: ${money(o.fee)}${Number(o.commissionAmount)>0?` · 💎 কমিশন ${money(o.commissionAmount)}`:""}${o.offerTitle?` · 🎁 ${esc(o.offerTitle)}`:""} · মোট: <b>${money(o.totalDebit??o.total??(Number(o.amount||0)+Number(o.fee||0)))}</b><br>সেবার তথ্য: ${esc(o.details||o.recipient||o.accountNumber||o.provider||"—")}</p><p>${esc(o.note||"")}<br>অবস্থা: <span class="digital-badge">${esc(status)}</span> <span class="small">${esc(o.createdAt||"")}</span></p>${!["সম্পন্ন","বাতিল","ফেরত","completed","cancelled","refunded"].includes(String(status).toLowerCase())?`<div class="grid"><select data-dorder-status="${esc(id)}">${["নতুন","যাচাই হচ্ছে","প্রক্রিয়াধীন","সম্পন্ন","বাতিল","ফেরত"].map(s=>`<option${s===status?" selected":""}>${s}</option>`).join("")}</select><button data-dorder-save="${esc(id)}">অবস্থা সংরক্ষণ</button></div>`:""}</div>`}).join(""):"কোনো সেবা অর্ডার নেই";$("digitalOrdersList").querySelectorAll("[data-dorder-save]").forEach(b=>b.onclick=async()=>{const id=b.dataset.dorderSave,sel=$("digitalOrdersList").querySelector(`[data-dorder-status="${CSS.escape(id)}"]`);if(!sel)return;if(["বাতিল","ফেরত"].includes(sel.value)&&!confirm("এই অর্ডারের অবস্থা পরিবর্তন করবেন? ফেরত একবারই কার্যকর হওয়া উচিত।"))return;b.disabled=true;try{const z=await digitalApi("adminUpdateServiceOrder",{serviceOrderId:id,status:sel.value});digitalNotice(z.message||"অর্ডার হালনাগাদ হয়েছে");await Promise.all([loadDigitalOrders(),loadDigitalDashboard(),loadDigitalLedger()])}catch(e){digitalNotice(e.message,true);b.disabled=false}})}
 async function loadDigitalOrders(){$("digitalOrdersList").textContent="লোড হচ্ছে...";try{const r=await digitalApi("adminServiceOrders"),a=r.orders||r.serviceOrders||[];digitalOrders=a;$("statOrders").textContent=a.length;renderDigitalOrders()}catch(e){$("digitalOrdersList").textContent="অর্ডার লোড হয়নি: "+e.message}}
 $("serviceSearch").oninput=renderDigitalOrders;$("serviceFilter").onchange=renderDigitalOrders;
-function renderDigitalSettings(){const labels={feeRecharge:"রিচার্জ ফি (টাকা)",feeMfs:"MFS ফি (টাকা)",feeBill:"বিল পেমেন্ট ফি (টাকা)",commissionRate:"রিচার্জ কমিশন (%)",minServiceAmount:"সর্বনিম্ন সার্ভিস পরিমাণ",maxServiceAmount:"সর্বোচ্চ সার্ভিস পরিমাণ",minTopup:"সর্বনিম্ন ওয়ালেট জমা",maxTopup:"সর্বোচ্চ ওয়ালেট জমা",topupNumber:"ওয়ালেট জমার নম্বর",topupMethods:"জমার মাধ্যম (কমা দিয়ে)"};const entries=Object.entries(digitalSettings||{}).filter(([k,v])=>typeof v!=="object"&&v!==null);$("settingsFields").innerHTML=entries.length?entries.map(([k,v])=>`<label class="digital-label">${esc(labels[k]||k)}<input data-dsetting="${esc(k)}" type="${typeof v==="number"?"number":"text"}" ${k==="commissionRate"?'min="0" max="100" step="0.01"':''} value="${esc(v)}"></label>`).join(""):"সেটিংস পাওয়া যায়নি।"}
+function renderDigitalSettings(){const entries=Object.entries(digitalSettings||{}).filter(([k,v])=>typeof v!=="object"&&v!==null&&!["rechargeOffers","commissionRates"].includes(k));$("settingsFields").innerHTML=entries.length?entries.map(([k,v])=>`<label class="digital-label">${esc(k)}<input data-dsetting="${esc(k)}" value="${esc(v)}"></label>`).join(""):"সেটিংস পাওয়া যায়নি।"}
 async function loadDigitalSettings(){try{const r=await digitalApi("adminDigitalDashboard");digitalSettings=r.settings||{};renderDigitalSettings()}catch(e){$("settingsFields").textContent="সেটিংস লোড হয়নি: "+e.message}}
 $("loadSettings").onclick=loadDigitalSettings;
 $("saveSettings").onclick=async()=>{const payload={...digitalSettings};$("settingsFields").querySelectorAll("[data-dsetting]").forEach(i=>{const k=i.dataset.dsetting,old=digitalSettings[k],v=i.value.trim();payload[k]=typeof old==="number"?(v===""?0:Number(v)):v});try{const z=await digitalApi("adminSaveServiceSettings",payload);digitalNotice(z.message||"সেটিংস সংরক্ষণ হয়েছে");await loadDigitalSettings()}catch(e){digitalNotice(e.message,true)}};
 async function loadDigitalLedger(){$("ledgerList").textContent="লোড হচ্ছে...";try{const r=await digitalApi("adminWalletTransactions"),a=r.transactions||r.ledger||[];$("ledgerList").innerHTML=a.length?a.slice().reverse().map(x=>`<div class="item"><b>${esc(x.customerName||x.name||x.phone||x.customerId||"গ্রাহক")}</b><p>${esc(x.type||x.action||"লেনদেন")} · <span class="digital-money">${money(x.amount)}</span><br>আগের ব্যালেন্স: ${money(x.balanceBefore)} · পরের ব্যালেন্স: ${money(x.balanceAfter)}<br><span class="small">${esc(x.note||x.description||"")} · ${esc(x.createdAt||"")}</span></p></div>`).join(""):"কোনো লেনদেন নেই"}catch(e){$("ledgerList").textContent="লেনদেন লোড হয়নি: "+e.message}}
-
-function clearRechargeOffer(){["offerId","offerName","offerPrice","offerDetails"].forEach(id=>$(id).value="");$("offerProvider").value="GP";$("offerActive").checked=true;}
-async function loadRechargeOffers(){$("rechargeOffersList").textContent="লোড হচ্ছে...";try{const r=await digitalApi("adminRechargeOffers"),a=r.offers||[];$("rechargeOffersList").innerHTML=a.length?a.map(o=>`<div class="item"><b>${esc(o.name)}</b> · ${esc(o.provider)}<p>${money(o.price)}<br>${esc(o.details||"")}<br>অবস্থা: ${String(o.active)==="true"||o.active===true?"চালু":"বন্ধ"}</p><div class="row"><button type="button" data-offer-edit="${esc(o.offerId)}">সম্পাদনা</button><button type="button" data-offer-toggle="${esc(o.offerId)}">${String(o.active)==="true"||o.active===true?"বন্ধ করুন":"চালু করুন"}</button></div></div>`).join(""):'কোনো রিচার্জ অফার যোগ করা হয়নি';$("rechargeOffersList").querySelectorAll("[data-offer-edit]").forEach(b=>b.onclick=()=>{const o=a.find(x=>x.offerId===b.dataset.offerEdit);$("offerId").value=o.offerId;$("offerProvider").value=o.provider;$("offerName").value=o.name;$("offerPrice").value=o.price;$("offerDetails").value=o.details;$("offerActive").checked=String(o.active)==="true"||o.active===true;$("rechargeOfferForm").scrollIntoView({behavior:"smooth"})});$("rechargeOffersList").querySelectorAll("[data-offer-toggle]").forEach(b=>b.onclick=async()=>{const o=a.find(x=>x.offerId===b.dataset.offerToggle);b.disabled=true;try{await digitalApi("adminSaveRechargeOffer",{offerId:o.offerId,provider:o.provider,name:o.name,price:o.price,details:o.details,active:!(String(o.active)==="true"||o.active===true)});digitalNotice("অফারের অবস্থা পরিবর্তন হয়েছে");loadRechargeOffers()}catch(e){digitalNotice(e.message,true);b.disabled=false}})}catch(e){$("rechargeOffersList").textContent="অফার লোড হয়নি: "+e.message}}
-$("rechargeOfferForm").onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('[type="submit"]');b.disabled=true;try{const z=await digitalApi("adminSaveRechargeOffer",{offerId:$("offerId").value,provider:$("offerProvider").value,name:$("offerName").value.trim(),price:Number($("offerPrice").value),details:$("offerDetails").value.trim(),active:$("offerActive").checked});digitalNotice(z.message);clearRechargeOffer();loadRechargeOffers()}catch(x){digitalNotice(x.message,true)}finally{b.disabled=false}};
-$("offerClear").onclick=clearRechargeOffer;$("refreshOffers").onclick=loadRechargeOffers;
-async function loadCommissionRequests(){$("commissionRequestsList").textContent="লোড হচ্ছে...";try{const r=await digitalApi("adminCommissionWithdrawals"),a=r.requests||[];$("commissionRequestsList").innerHTML=a.length?a.map(x=>`<div class="item"><b>${esc(x.customerName)} · ${esc(x.phone)}</b><p>পরিমাণ: <span class="digital-money">${money(x.amount)}</span><br>মাধ্যম: ${esc(x.method)} · নম্বর: ${esc(x.accountNumber)}<br>অবস্থা: <span class="digital-badge">${esc(x.status)}</span><br><span class="small">${esc(x.createdAt)}</span></p>${x.status==="অপেক্ষমাণ"?`<div class="row"><button class="green" data-cw-id="${esc(x.withdrawalId)}" data-cw-decision="approve">অনুমোদন</button><button class="danger" data-cw-id="${esc(x.withdrawalId)}" data-cw-decision="reject">প্রত্যাখ্যান</button></div>`:""}</div>`).join(""):'কোনো কমিশন উত্তোলনের আবেদন নেই';$("commissionRequestsList").querySelectorAll("[data-cw-id]").forEach(b=>b.onclick=async()=>{if(!confirm(b.dataset.cwDecision==="approve"?"কমিশন উত্তোলন অনুমোদন করেছেন?":"আবেদন প্রত্যাখ্যান করবেন?"))return;b.disabled=true;try{const z=await digitalApi("adminReviewCommissionWithdrawal",{withdrawalId:b.dataset.cwId,decision:b.dataset.cwDecision});digitalNotice(z.message);loadCommissionRequests()}catch(e){digitalNotice(e.message,true);b.disabled=false}})}catch(e){$("commissionRequestsList").textContent="আবেদন লোড হয়নি: "+e.message}}
-$("refreshCommissionRequests").onclick=loadCommissionRequests;
-async function loadDigitalAll(){await Promise.allSettled([loadDigitalDashboard(),loadDigitalTopups(),loadDigitalOrders(),loadDigitalLedger(),loadDigitalSettings(),loadRechargeOffers(),loadCommissionRequests()])}
+async function loadDigitalAll(){await Promise.allSettled([loadDigitalDashboard(),loadDigitalTopups(),loadDigitalOrders(),loadDigitalLedger(),loadDigitalSettings()])}
 $("refreshAll").onclick=loadDigitalAll;$("refreshTopups").onclick=loadDigitalTopups;$("refreshOrders").onclick=loadDigitalOrders;$("refreshLedger").onclick=loadDigitalLedger;
 // -------------------------------------------------------------------------
 
+
+/* ---------- রিচার্জ অফার, কমিশন ও উত্তোলন ---------- */
+const OPS=["GP","Robi","Airtel","Banglalink","Teletalk"];
+let offerRows=[],offerRates={},offerMinW=100;
+function renderOffersEditor(){
+  $("offersEditor").innerHTML=`<h4>অপারেটর অনুযায়ী কমিশন (%)</h4><div class="grid">${OPS.map(o=>`<label class="digital-label">${o} %<input type="number" min="0" max="100" step="0.01" data-rate="${o}" value="${esc(offerRates[o]||0)}"></label>`).join("")}</div><label class="digital-label">সর্বনিম্ন উত্তোলন (৳)<input type="number" min="0" id="minWithdrawInp" value="${esc(offerMinW)}"></label><h4>অফার তালিকা</h4>${offerRows.map((o,i)=>`<div class="item"><div class="grid"><select data-of="operator" data-i="${i}">${OPS.map(x=>`<option${x===o.operator?" selected":""}>${x}</option>`).join("")}</select><input data-of="title" data-i="${i}" placeholder="অফারের নাম (যেমন: ৩০GB ৩০ দিন)" value="${esc(o.title||"")}"><input data-of="amount" data-i="${i}" type="number" min="1" step="0.01" placeholder="টাকা" value="${esc(o.amount||"")}"><input data-of="note" data-i="${i}" placeholder="নোট (ঐচ্ছিক)" value="${esc(o.note||"")}"></div><label><input type="checkbox" data-of="active" data-i="${i}"${o.active!==false?" checked":""}> চালু</label> <button type="button" class="danger" data-ofdel="${i}">মুছুন</button></div>`).join("")||'<p class="small">কোনো অফার নেই</p>'}<button type="button" id="addOffer" class="mutedbtn">+ নতুন অফার</button>`;
+  $("addOffer").onclick=()=>{collectOffers();offerRows.push({operator:"GP",title:"",amount:"",note:"",active:true});renderOffersEditor()};
+  $("offersEditor").querySelectorAll("[data-ofdel]").forEach(b=>b.onclick=()=>{collectOffers();offerRows.splice(Number(b.dataset.ofdel),1);renderOffersEditor()});
+}
+function collectOffers(){
+  $("offersEditor").querySelectorAll("[data-of]").forEach(i=>{const r=offerRows[Number(i.dataset.i)];if(r)r[i.dataset.of]=i.type==="checkbox"?i.checked:i.value.trim()});
+  $("offersEditor").querySelectorAll("[data-rate]").forEach(i=>offerRates[i.dataset.rate]=Number(i.value)||0);
+  const m=$("minWithdrawInp");if(m)offerMinW=Number(m.value)||0;
+}
+async function loadOffers(){
+  try{const r=await digitalApi("adminDigitalDashboard"),s=r.settings||{};
+    try{offerRows=JSON.parse(s.rechargeOffers||"[]")}catch(e){offerRows=[]}
+    try{offerRates=JSON.parse(s.commissionRates||"{}")}catch(e){offerRates={}}
+    offerMinW=Number(s.minWithdraw)||0;renderOffersEditor()}catch(e){$("offersEditor").textContent="লোড হয়নি: "+e.message}
+}
+$("saveOffers").onclick=async()=>{collectOffers();try{const z=await digitalApi("adminSaveOffers",{offers:offerRows,rates:offerRates,minWithdraw:offerMinW});msg(z.message);await loadOffers()}catch(e){msg(e.message,true)}};
+async function loadWithdrawals(){
+  $("withdrawalsList").textContent="লোড হচ্ছে...";
+  try{const r=await digitalApi("adminCommissionWithdrawals"),a=r.withdrawals||[];
+    $("withdrawalsList").innerHTML=a.length?a.map(x=>`<div class="item"><b>${esc(x.customerName)}</b> · ${esc(x.phone)}<p>পরিমাণ: <b>${money(x.amount)}</b><br>পাঠাতে হবে: ${esc(x.method)} → <b>${esc(x.accountNumber)}</b><br>অবস্থা: <span class="digital-badge">${esc(x.status)}</span> <span class="small">${esc(x.createdAt)}</span>${x.adminNote?`<br>নোট: ${esc(x.adminNote)}`:""}</p>${x.status==="অপেক্ষমাণ"?`<div class="row"><button class="green" data-wd="${esc(x.withdrawalId)}" data-d="approve">পাঠিয়েছি, অনুমোদন</button><button class="danger" data-wd="${esc(x.withdrawalId)}" data-d="reject">প্রত্যাখ্যান (কমিশন ফেরত)</button></div>`:""}</div>`).join(""):"কোনো আবেদন নেই";
+    $("withdrawalsList").querySelectorAll("[data-wd]").forEach(b=>b.onclick=async()=>{const ap=b.dataset.d==="approve";if(!confirm(ap?"টাকা পাঠানো হয়েছে — অনুমোদন করবেন?":"প্রত্যাখ্যান করলে কমিশন গ্রাহকের ব্যালেন্সে ফেরত যাবে। নিশ্চিত?"))return;b.disabled=true;try{const z=await digitalApi("adminReviewCommissionWithdrawal",{withdrawalId:b.dataset.wd,decision:b.dataset.d});msg(z.message);loadWithdrawals()}catch(e){msg(e.message,true);b.disabled=false}});
+  }catch(e){$("withdrawalsList").textContent="লোড ব্যর্থ: "+e.message}
+}
+$("refreshWithdrawals").onclick=loadWithdrawals;
+document.querySelectorAll("[data-digital-tab]").forEach(b=>{if(b.dataset.digitalTab==="offers")b.addEventListener("click",loadOffers);if(b.dataset.digitalTab==="withdrawals")b.addEventListener("click",loadWithdrawals)});
 </script></body></html>
