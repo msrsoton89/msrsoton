@@ -301,14 +301,14 @@ body:not(.in) #wishBtn{display:none}
     <div class="tabs"><button class="btn" id="loginTab" type="button">লগইন</button><button class="btn alt" id="regTab" type="button">নিবন্ধন</button></div>
     <form id="loginForm">
       <input id="phone" inputmode="numeric" placeholder="মোবাইল নম্বর" maxlength="14" autocomplete="tel" required>
-      <input id="pin" inputmode="numeric" type="password" placeholder="৪ সংখ্যার PIN" maxlength="4" pattern="[0-9]{4}" autocomplete="current-password" required>
+      <input id="pin" inputmode="numeric" type="password" placeholder="৪ সংখ্যার PIN" maxlength="4" pattern="[0-9০-৯]{4}" autocomplete="current-password" required>
       <button class="btn w" type="submit">লগইন</button>
     </form>
     <form id="registerForm" class="hidden">
       <input id="regName" placeholder="আপনার নাম" maxlength="80" required>
       <input id="regPhone" inputmode="numeric" placeholder="মোবাইল নম্বর" maxlength="14" required>
       <textarea id="regAddress" placeholder="সম্পূর্ণ ঠিকানা" maxlength="500" required></textarea>
-      <input id="regPin" type="password" inputmode="numeric" placeholder="নিজের ৪ সংখ্যার PIN" maxlength="4" pattern="[0-9]{4}" required>
+      <input id="regPin" type="password" inputmode="numeric" placeholder="নিজের ৪ সংখ্যার PIN" maxlength="4" pattern="[0-9০-৯]{4}" required>
       <label for="regPhoto">নিজের ছবি (সর্বোচ্চ ২ MB)</label>
       <input id="regPhoto" type="file" accept="image/jpeg,image/png,image/webp" required>
       <img id="photoPreview" class="preview hidden" alt="ছবির প্রিভিউ">
