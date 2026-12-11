@@ -358,7 +358,8 @@ import{getAuth,signInWithCustomToken,onAuthStateChanged,signOut}from"https://www
 
 const firebaseConfig={apiKey:"AIzaSyChox6qWu6cfBfmRx3lj7SOGPxkTGVNyh8",authDomain:"msrs-59437.firebaseapp.com",projectId:"msrs-59437",storageBucket:"msrs-59437.firebasestorage.app",messagingSenderId:"1086790169916",appId:"1:1086790169916:web:aff3b1f7734e2d5eb65a39"};
 const API="https://script.google.com/macros/s/AKfycbxvVfCUtsv7LOqTolC9pKjv4sLudo0F1ue7MgIDSk_c6SsQ4PwnDCPUADxWGp_5ZaBL9w/exec";
-const auth=getAuth(initializeApp(firebaseConfig));
+const specialAuthApp=initializeApp(firebaseConfig,"msrsSpecialCustomerAuth");
+const auth=getAuth(specialAuthApp);
 const $=id=>document.getElementById(id);
 
 /* বিশেষ শপের কার্ট/পছন্দ সাধারণ শপ থেকে আলাদা কী-তে রাখা হয় */
