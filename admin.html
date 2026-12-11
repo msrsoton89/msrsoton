@@ -202,16 +202,16 @@ $("refreshAll").onclick=loadDigitalAll;$("refreshTopups").onclick=loadDigitalTop
 
 
 /* ---------- রিচার্জ অফার ও কমিশন উত্তোলন ---------- */
-const OPS=["GP","Robi","Airtel","Banglalink","Teletalk"];
+const OPS=["GP","Robi","Airtel","Banglalink","Teletalk"],CATS=["বান্ডেল","ইন্টারনেট","মিনিট","কলরেট"];
 const OFFER_SVC="রিচার্জ";
 function offerRow(o,isNew){
   const k=isNew?"new":esc(o.offerId);
-  return `<div class="item" data-offer="${k}"><div class="grid"><select data-f="provider">${OPS.map(x=>`<option${x===o.provider?" selected":""}>${x}</option>`).join("")}</select><input data-f="name" placeholder="অফারের নাম (যেমন: ৩০GB ৩০ দিন)" value="${esc(o.name||"")}"><input data-f="price" type="number" min="1" step="0.01" placeholder="টাকা" value="${esc(o.price||"")}"><input data-f="details" placeholder="বিবরণ" value="${esc(o.details||"")}"></div><label><input type="checkbox" data-f="active"${o.active===false||String(o.active).toLowerCase()==="false"?"":" checked"}> চালু</label> <button type="button" class="green" data-save="${k}">${isNew?"যোগ করুন":"সংরক্ষণ"}</button></div>`;
+  return `<div class="item" data-offer="${k}"><div class="grid"><select data-f="provider">${OPS.map(x=>`<option${x===o.provider?" selected":""}>${x}</option>`).join("")}</select><select data-f="category">${CATS.map(x=>`<option${x===o.category?" selected":""}>${x}</option>`).join("")}</select><input data-f="name" placeholder="অফারের নাম (যেমন: ৩০GB ৩০ দিন)" value="${esc(o.name||"")}"><input data-f="price" type="number" min="1" step="0.01" placeholder="টাকা" value="${esc(o.price||"")}"><input data-f="details" placeholder="বিবরণ" value="${esc(o.details||"")}"></div><label><input type="checkbox" data-f="active"${o.active===false||String(o.active).toLowerCase()==="false"?"":" checked"}> চালু</label> <button type="button" class="green" data-save="${k}">${isNew?"যোগ করুন":"সংরক্ষণ"}</button></div>`;
 }
 function wireOffers(root){
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{
     const box=b.closest("[data-offer]"),g=f=>box.querySelector(`[data-f="${f}"]`),id=box.dataset.offer;
-    const p={provider:g("provider").value,name:g("name").value.trim(),price:g("price").value,details:g("details").value.trim()||"-",active:g("active").checked};
+    const p={provider:g("provider").value,category:g("category").value,name:g("name").value.trim(),price:g("price").value,details:g("details").value.trim()||"-",active:g("active").checked};
     if(id!=="new")p.offerId=id;
     b.disabled=true;
     try{const z=await digitalApi("adminSaveRechargeOffer",p);msg(z.message);await loadOffers()}catch(e){msg(e.message,true);b.disabled=false}
